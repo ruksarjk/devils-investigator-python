@@ -1,0 +1,8 @@
+Claim_ID,Shop_ID,Adjuster,Day_of_Week,Billed_Amount,Benchmark_Cost
+CLM_801,SHP_10,K_Patel,Mon,1350,1250
+CLM_802,SHP_99,M_Vance,Fri,4800,1600
+CLM_803,SHP_20,L_Chen,Tue,1900,1800
+CLM_804,SHP_88,M_Vance,Fri,5400,1900
+CLM_805,SHP_10,K_Patel,Wed,1100,1050
+CLM_806,SHP_77,M_Vance,Fri,4200,1400
+CLM_807,SHP_20,L_Chen,Thu,1600,1550

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Devil's Investigator: Max Sterling's Python Showdown</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Sleek 1980s Devil's Attorney Top Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">1986 SIU</span>
+      <span class="brand-name">DEVIL'S INVESTIGATOR</span>
+      <div class="mode-tabs" role="tablist">
+        <button id="tab-docket" class="tab-btn active" type="button">📋 Case Docket</button>
+        <button id="tab-arena" class="tab-btn" type="button">⚖️ Showdown Arena</button>
+        <button id="tab-penthouse" class="tab-btn" type="button">🛋️ Penthouse Shop</button>
+      </div>
+    </div>
+
+    <div class="hud-stats">
+      <span class="cash-pill" id="cash-pill" title="Spendable Bonus Cash for Penthouse Upgrades">💵 Cash: $0</span>
+      <span class="clues-pill" id="clues-pill">0 / 12 Cases Won</span>
+      <div class="lesson-nav hidden" id="mission-nav">
+        <button id="prev-btn" class="nav-arrow" type="button" title="Previous case">←</button>
+        <select id="lesson-select" class="lesson-select" aria-label="Choose case"></select>
+        <button id="next-btn" class="nav-arrow" type="button" title="Next case">→</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== TAB 1: CASE DOCKET & OPENING BANTER ==================== -->
+  <section class="docket-screen" id="docket-screen" aria-label="Case Docket">
+    <div class="docket-container">
+      <!-- Retro 80s Sitcom / Courtroom Opening Cast Banner -->
+      <div class="opening-stage">
+        <div class="opening-header">
+          <div>
+            <span class="retro-kicker">HARBORSHIELD MUTUAL INSURANCE • 89% LOSS RATIO CRISIS</span>
+            <h1 class="retro-main-title">MAX STERLING: FRAUD SHARK FOR HIRE</h1>
+            <p class="retro-subtitle">
+              Equip 12 Python, Data &amp; AI skills, shred bogus alibis to 0 Credibility HP, and spend your bonus checks decking out your 1980s Penthouse!
+            </p>
+          </div>
+          <div class="opening-actions">
+            <button id="narrate-story-btn" class="secondary-btn" type="button">🔊 Play Opening Banter</button>
+            <button id="start-game-top-btn" class="gold-cta-btn" type="button">⚖️ Enter Case #1 →</button>
+          </div>
+        </div>
+
+        <!-- 4-Character Retro Cast Strip (100% Word-for-Word Matched to Audio) -->
+        <div class="cast-grid">
+          <article class="cast-card hero-card" id="panel-max">
+            <button class="panel-voice-btn" data-char="max" type="button">🔊 Voice</button>
+            <div class="cast-top">
+              <img src="/img/max.png" alt="Max Sterling" class="cast-portrait hero-ring" />
+              <div>
+                <strong class="cast-name">Max Sterling (You)</strong>
+                <span class="cast-role">Lead Fraud &amp; Pricing Shark</span>
+              </div>
+            </div>
+            <div class="speech-balloon hero-balloon">
+              "I don't do charity, and I don't do Excel macros. HarborShield's Auto Loss Ratio hit 89%, which means $1,420,000 in bonus-worthy fraud is hiding in the data."
+            </div>
+          </article>
+
+          <article class="cast-card" id="panel-mei">
+            <button class="panel-voice-btn" data-char="mei" type="button">🔊 Voice</button>
+            <div class="cast-top">
+              <img src="/img/mei.png" alt="Chief Mei Lin" class="cast-portrait" />
+              <div>
+                <strong class="cast-name">Chief Mei Lin</strong>
+                <span class="cast-role">VP of Special Investigations</span>
+              </div>
+            </div>
+            <div class="speech-balloon">
+              "Welcome aboard, Sterling! Three shell garages are draining policyholder reserves across Claims, Procurement, and Finance. Crack every case and the bounty fees are yours!"
+            </div>
+          </article>
+
+          <article class="cast-card rival-card" id="panel-vance">
+            <button class="panel-voice-btn" data-char="vance" type="button">🔊 Voice</button>
+            <div class="cast-top">
+              <img src="/img/vance.png" alt="Marcus Vance" class="cast-portrait rival-ring" />
+              <div>
+                <strong class="cast-name">Marcus Vance &amp; Vinny</strong>
+                <span class="cast-role">Your Shady Opponents</span>
+              </div>
+            </div>
+            <div class="speech-balloon rival-balloon">
+              "Seriously, a hotshot coder in a teal blazer? Good luck digging through 400 unread FNOL emails and five separate systems before Friday's 5 PM wire release!"
+            </div>
+          </article>
+
+          <article class="cast-card pip-card" id="panel-pip">
+            <button class="panel-voice-btn" data-char="pip" type="button">🔊 Voice</button>
+            <div class="cast-top">
+              <img src="/img/pip.png" alt="Pip AI Co-Counsel" class="cast-portrait pip-ring" />
+              <div>
+                <strong class="cast-name">Pip</strong>
+                <span class="cast-role">Your AI Co-Counsel</span>
+              </div>
+            </div>
+            <div class="speech-balloon pip-balloon">
+              "Woof, let's roast them, Max! Before every showdown I will equip you with a new Python skill, and watch your code live so zero typos slow down your attack!"
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Interactive 12-Case City Docket Board -->
+      <div class="docket-board-header">
+        <h2 class="docket-section-title">📂 SELECT A CASE FILE TO CROSS-EXAMINE</h2>
+        <span class="docket-hint">Crack cases with Python to earn Penthouse upgrade cash</span>
+      </div>
+      <div id="docket-grid" class="docket-tracks"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: SHOWDOWN ARENA (DEVIL'S ATTORNEY BATTLE + CODE) ==================== -->
+  <main class="arena-screen hidden" id="mission-screen" aria-label="Showdown Arena">
+    <!-- Top Tactical Face-Off Strip: Max Sterling VS Rival + Credibility HP Bar -->
+    <section class="vs-banner" id="vs-banner">
+      <div class="fighter-card hero-side" id="fighter-max">
+        <img src="/img/max.png" alt="Max Sterling" class="fighter-avatar hero-ring" />
+        <div class="fighter-dialogue">
+          <div class="fighter-meta">
+            <strong class="fighter-name">Max Sterling</strong>
+            <span class="fighter-tag">Swagger Lv.<span id="max-swagger-lvl">1</span></span>
+          </div>
+          <p class="quip-text" id="max-quip"></p>
+        </div>
+      </div>
+
+      <div class="credibility-center">
+        <div class="case-badge-row">
+          <span class="case-kicker" id="lesson-kicker">CASE #1</span>
+          <span class="bounty-stake" id="bounty-stake">+$15,000 FEE</span>
+        </div>
+        <div class="hp-meter-wrap">
+          <div class="hp-meter-top">
+            <span class="hp-title">OPPONENT CREDIBILITY</span>
+            <span class="hp-numbers" id="hp-numbers">100 / 100 HP</span>
+          </div>
+          <div class="hp-bar-track">
+            <div class="hp-bar-fill" id="hp-bar-fill" style="width: 100%"></div>
+          </div>
+          <div class="damage-popup hidden" id="damage-popup">OBJECTION! -100 HP</div>
+        </div>
+        <div class="evidence-targets" id="evidence-targets"></div>
+      </div>
+
+      <div class="fighter-card rival-side" id="fighter-rival">
+        <div class="fighter-dialogue right-align">
+          <div class="fighter-meta">
+            <strong class="fighter-name" id="rival-name">Vinny Russo</strong>
+            <span class="fighter-tag rival-tag" id="rival-title">Opposing Witness</span>
+          </div>
+          <p class="quip-text" id="rival-quip"></p>
+        </div>
+        <img id="rival-img" src="/img/vinny.png" alt="Opponent" class="fighter-avatar rival-ring" />
+      </div>
+    </section>
+
+    <!-- Two-Column Tactical Coding Workspace -->
+    <div class="workspace">
+      <!-- Left Column: Step 1 Equip Weapon (Concept) -> Step 2 Tactical Coding Moves -->
+      <section class="card task-card" aria-label="Skill and Moves">
+        <h1 class="lesson-title" id="lesson-title">Loading...</h1>
+
+        <!-- STEP 1: EQUIP WEAPON / SKILL FIRST -->
+        <div class="weapon-box" id="weapon-box">
+          <div class="weapon-header">
+            <span class="weapon-pill" id="weapon-category">Python Skill</span>
+            <strong class="weapon-title" id="weapon-title">Skill #1</strong>
+          </div>
+          <p class="weapon-explain" id="weapon-explain"></p>
+          <pre class="example-snippet" id="example-snippet"></pre>
+        </div>
+
+        <!-- STEP 2: INSURANCE MISSION & CLEAR CODING MOVES -->
+        <div class="mission-section">
+          <p class="mission-brief" id="story-beat"></p>
+          <span class="section-tag steps-heading">🎯 YOUR TACTICAL MOVES (AUTO-LOCKS TARGETS AS YOU TYPE)</span>
+          <ul class="steps-list" id="steps-list"></ul>
+        </div>
+
+        <!-- Clickable CSV Column Chips when Case Uses a Table -->
+        <div class="columns-bar hidden" id="columns-bar">
+          <span class="columns-label">Table Columns (click to insert at cursor):</span>
+          <div class="column-chips" id="column-chips"></div>
+        </div>
+
+        <!-- Pip AI Co-Counsel Bar -->
+        <div class="voice-coach" id="voice-coach" data-state="idle">
+          <div class="voice-status-row">
+            <img src="/img/pip.png" alt="Pip" class="pip-mini-avatar" />
+            <span class="voice-orb" id="voice-orb"></span>
+            <p class="coach-text" id="coach-text">
+              Click <strong>Hear Banter &amp; Skill</strong> to hear the face-off, or type your moves below!
+            </p>
+          </div>
+          <div class="voice-actions">
+            <button id="speak-btn" class="speak-btn" type="button">🔊 Hear Banter &amp; Skill</button>
+            <button id="hint-btn" class="secondary-btn" type="button">💡 Hint</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Python Attack Terminal & Verdict Evidence -->
+      <section class="card editor-card" aria-label="Python Terminal">
+        <div class="editor-header">
+          <span class="editor-label" id="editor-label">Python Attack Terminal</span>
+          <div class="editor-btns">
+            <button id="reset-btn" class="secondary-btn" type="button">↺ Reset</button>
+            <button id="run-btn" class="run-btn" type="button">⚡ Execute Objection (Run)</button>
+          </div>
+        </div>
+
+        <div class="editor-box">
+          <div class="line-gutter" id="line-gutter" aria-hidden="true">1</div>
+          <div class="editor-stage">
+            <div class="line-highlight hidden" id="line-highlight"></div>
+            <textarea
+              id="code-editor"
+              class="code-textarea"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              autocorrect="off"
+              aria-label="Python code editor"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="output-area" id="output-area">
+          <div class="output-top">
+            <span class="output-title">Courtroom Evidence &amp; Verdict</span>
+            <div class="verdict-actions">
+              <button id="shop-shortcut-btn" class="shop-mini-cta hidden" type="button">🛋️ Spend Cash in Penthouse</button>
+              <button id="next-lesson-cta" class="next-cta hidden" type="button">Next Case →</button>
+            </div>
+          </div>
+          <div class="output-content" id="output-content">
+            <p class="output-empty" id="output-empty">Press <strong>⚡ Execute Objection</strong> (or ⌘+Enter) to fire your Python script at the opponent's alibi!</p>
+            <div class="achievement-card hidden" id="achievement-card"></div>
+            <div id="plots-container"></div>
+            <div id="tables-container"></div>
+            <pre class="stdout-box hidden" id="stdout-box"></pre>
+            <div class="error-box hidden" id="error-box"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== TAB 3: MAX'S 1980s PENTHOUSE UPGRADE SHOP ==================== -->
+  <section class="penthouse-screen hidden" id="penthouse-screen" aria-label="Penthouse Upgrade Shop">
+    <div class="penthouse-container">
+      <div class="penthouse-hero">
+        <img src="/img/penthouse.png" alt="Max Sterling's 1980s Executive Penthouse Office" class="penthouse-img" />
+        <div class="penthouse-overlay">
+          <div>
+            <span class="retro-kicker">14TH FLOOR CORNER SUITE • EXECUTIVE LIFESTYLE</span>
+            <h1 class="penthouse-title">MAX'S PENTHOUSE OFFICE</h1>
+            <p class="penthouse-sub">Spend your fraud-busting bonus checks on shameless 1980s luxury to boost Swagger, Tech &amp; Clout!</p>
+          </div>
+          <div class="equipped-trophies" id="equipped-trophies"></div>
+        </div>
+      </div>
+
+      <!-- Ego & Lifestyle Attribute Meters (Just like Vanity / Decadence / Materialism in Devil's Attorney!) -->
+      <div class="ego-bars-grid">
+        <div class="ego-stat-card">
+          <div class="ego-stat-top"><span>😎 SWAGGER</span><strong id="stat-swagger">10</strong></div>
+          <div class="ego-track"><div class="ego-fill swagger-fill" id="bar-swagger" style="width: 10%"></div></div>
+        </div>
+        <div class="ego-stat-card">
+          <div class="ego-stat-top"><span>🖥️ ANALYTICS TECH</span><strong id="stat-tech">10</strong></div>
+          <div class="ego-track"><div class="ego-fill tech-fill" id="bar-tech" style="width: 10%"></div></div>
+        </div>
+        <div class="ego-stat-card">
+          <div class="ego-stat-top"><span>🦈 COURTROOM CLOUT</span><strong id="stat-clout">10</strong></div>
+          <div class="ego-track"><div class="ego-fill clout-fill" id="bar-clout" style="width: 10%"></div></div>
+        </div>
+      </div>
+
+      <div class="shop-grid" id="shop-grid"></div>
+    </div>
+  </section>
+
+  <script src="/app.js"></script>
+</body>
+</html>
