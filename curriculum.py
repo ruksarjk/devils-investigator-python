@@ -1097,6 +1097,192 @@ QUESTS = [
 
 QUEST_MAP = {q["id"]: q for q in QUESTS}
 
+LIVE_DEMOS = {
+    "py-1": {
+        "demo_narration": (
+            "Watch me do an example first! I convert note to lowercase with note.lower(), "
+            "check if 'subrogation' is inside it, and print the True result. Then it is your turn!"
+        ),
+        "demo_code": (
+            '# PIP\'S LIVE EXAMPLE: Flag an underwriting note mentioning "subrogation"\n'
+            'note = "URGENT: Refer Policy for Subrogation Review"\n\n'
+            'needs_review = "subrogation" in note.lower()\n'
+            "print(needs_review)\n"
+        ),
+    },
+    "py-2": {
+        "demo_narration": (
+            "Watch me do an example first! I loop through each alert in queue, check if 'urgent' "
+            "is in alert.lower(), append matches into priority, and print priority."
+        ),
+        "demo_code": (
+            "# PIP'S LIVE EXAMPLE: Route urgent policy alerts into a priority folder\n"
+            "queue = [\n"
+            '    "Routine address change",\n'
+            '    "URGENT: Commercial fire loss claim",\n'
+            '    "Monthly billing receipt"\n'
+            "]\n"
+            "priority = []\n\n"
+            "for alert in queue:\n"
+            '    if "urgent" in alert.lower():\n'
+            "        priority.append(alert)\n\n"
+            "print(priority)\n"
+        ),
+    },
+    "py-3": {
+        "demo_narration": (
+            "Watch me do an example first! I add policy POL-103 into limits using square brackets, "
+            "then look up POL-102 and print its limit."
+        ),
+        "demo_code": (
+            "# PIP'S LIVE EXAMPLE: Add a policy limit and look up an existing policy\n"
+            'limits = {"POL-101": 50000, "POL-102": 100000}\n\n'
+            'limits["POL-103"] = 75000\n'
+            'selected_limit = limits["POL-102"]\n'
+            "print(selected_limit)\n"
+        ),
+    },
+    "py-4": {
+        "demo_narration": (
+            "Watch me do an example first! I wrap lapsed_policies and active_claims in set(), "
+            "join them with the ampersand operator, and print the overlap."
+        ),
+        "demo_code": (
+            "# PIP'S LIVE EXAMPLE: Find policy IDs appearing in two separate systems\n"
+            'lapsed_policies = ["POL-10", "POL-22", "POL-35"]\n'
+            'active_claims   = ["POL-99", "POL-22", "POL-41"]\n\n'
+            "overlap = set(lapsed_policies) & set(active_claims)\n"
+            "print(overlap)\n"
+        ),
+    },
+    "np-1": {
+        "demo_narration": (
+            "Watch me do an example first! I divide incurred_losses by earned_premium across three "
+            "territories at once with NumPy arrays, then print np.mean()."
+        ),
+        "demo_code": (
+            "import numpy as np\n\n"
+            "# PIP'S LIVE EXAMPLE: Compute average Loss Ratio across 3 territories\n"
+            "earned_premium  = np.array([1000, 2000, 4000])\n"
+            "incurred_losses = np.array([600, 1200, 2400])\n\n"
+            "loss_ratios = incurred_losses / earned_premium\n"
+            "print(np.mean(loss_ratios))\n"
+        ),
+    },
+    "np-2": {
+        "demo_narration": (
+            "Watch me do an example first! I filter losses with losses[losses > 5000] "
+            "to isolate large claims, then print len(large_losses)."
+        ),
+        "demo_code": (
+            "import numpy as np\n\n"
+            "# PIP'S LIVE EXAMPLE: Filter claims exceeding a $5,000 reserve cutoff\n"
+            "losses = np.array([650, 8200, 1100, 9400])\n\n"
+            "large_losses = losses[losses > 5000]\n"
+            "print(len(large_losses))\n"
+        ),
+    },
+    "pd-1": {
+        "demo_narration": (
+            "Watch me do an example first! I join policies and losses on 'Policy_ID' "
+            "using pd.merge(), then print the combined table."
+        ),
+        "demo_code": (
+            "import pandas as pd\n\n"
+            "# PIP'S LIVE EXAMPLE: Merge Policyholders with Claim Payouts on 'Policy_ID'\n"
+            'policies = pd.DataFrame({"Policy_ID": ["POL-1", "POL-2"], "Plan": ["Gold", "Silver"]})\n'
+            'losses   = pd.DataFrame({"Policy_ID": ["POL-1", "POL-2"], "Paid": [900, 4200]})\n\n'
+            'combined = pd.merge(policies, losses, on="Policy_ID")\n'
+            "print(combined)\n"
+        ),
+    },
+    "pd-2": {
+        "demo_narration": (
+            "Watch me do an example first! I subtract Reserve from Paid to create a 'Leakage' "
+            "column, then filter rows where Leakage exceeds 1000."
+        ),
+        "demo_code": (
+            "import pandas as pd\n\n"
+            "# PIP'S LIVE EXAMPLE: Compute reserve leakage and filter large gaps\n"
+            'sample = pd.DataFrame({"Claim": ["CLM-1", "CLM-2"], "Paid": [950, 4500], "Reserve": [900, 1200]})\n\n'
+            'sample["Leakage"] = sample["Paid"] - sample["Reserve"]\n'
+            'flagged = sample[sample["Leakage"] > 1000]\n'
+            "print(flagged)\n"
+        ),
+    },
+    "pd-3": {
+        "demo_narration": (
+            "Watch me do an example first! I group sample claims by 'Region', sum the 'Paid' "
+            "column, and call .plot(kind='bar') to draw a bar chart."
+        ),
+        "demo_code": (
+            "import pandas as pd\n\n"
+            "# PIP'S LIVE EXAMPLE: Total claims by Region and render a bar chart\n"
+            'sample = pd.DataFrame({"Region": ["North", "South", "North"], "Paid": [1200, 900, 1800]})\n\n'
+            'by_region = sample.groupby("Region")["Paid"].sum()\n'
+            'by_region.plot(kind="bar")\n'
+            "print(by_region)\n"
+        ),
+    },
+    "ai-1": {
+        "demo_narration": (
+            "Watch me do an example first! I create LinearRegression(), fit it on historical repairs, "
+            "and predict the fair cost for 2 parts and 4 labor hours."
+        ),
+        "demo_code": (
+            "import pandas as pd\n"
+            "from sklearn.linear_model import LinearRegression\n\n"
+            "# PIP'S LIVE EXAMPLE: Fit LinearRegression and price a 2-part, 4-hour repair\n"
+            "df = pd.read_csv('repair_benchmarks.csv')\n"
+            "X = df[['Parts_Count', 'Labor_Hours']]\n"
+            "y = df['Fair_Cost']\n\n"
+            "demo_model = LinearRegression()\n"
+            "demo_model.fit(X, y)\n"
+            "estimate = demo_model.predict([[2, 4]])\n"
+            "print(round(estimate[0], 2))\n"
+        ),
+    },
+    "ai-2": {
+        "demo_narration": (
+            "Watch me do an example first! I train KNeighborsClassifier on siu_cases.csv "
+            "and classify a normal daytime claim with a 1.05x markup."
+        ),
+        "demo_code": (
+            "import pandas as pd\n"
+            "from sklearn.neighbors import KNeighborsClassifier\n\n"
+            "# PIP'S LIVE EXAMPLE: Score a normal daytime (0) claim at 1.05x markup\n"
+            "df = pd.read_csv('siu_cases.csv')\n"
+            "X = df[['Markup_Ratio', 'Late_Night']]\n"
+            "y = df['Verdict']\n\n"
+            "demo_clf = KNeighborsClassifier(n_neighbors=3)\n"
+            "demo_clf.fit(X, y)\n"
+            "sample_verdict = demo_clf.predict([[1.05, 0]])\n"
+            "print(sample_verdict[0])\n"
+        ),
+    },
+    "ai-3": {
+        "demo_narration": (
+            "Watch me do an example first! I score a roof-damage note vector against the fraud ring "
+            "templates with np.dot(), and pick the top match with np.argmax()."
+        ),
+        "demo_code": (
+            "import numpy as np\n\n"
+            "# PIP'S LIVE EXAMPLE: Match a roof-damage claim vector against scam templates\n"
+            "rings = ['Hail_Roof_Scam', 'Phantom_Passenger_Ring', 'Slip_And_Fall_Script']\n"
+            "templates = np.array([[0.93, 0.12, 0.08], [0.10, 0.96, 0.07], [0.08, 0.11, 0.95]])\n"
+            "sample_vec = np.array([0.95, 0.10, 0.05])\n\n"
+            "demo_scores = np.dot(templates, sample_vec)\n"
+            "matched = rings[np.argmax(demo_scores)]\n"
+            "print(matched)\n"
+        ),
+    },
+}
+
+for _q in QUESTS:
+    _demo = LIVE_DEMOS.get(_q["id"], {})
+    _q["demo_narration"] = _demo.get("demo_narration", "")
+    _q["demo_code"] = _demo.get("demo_code", _q.get("example_code", ""))
+
 
 def get_curriculum_payload():
     safe_quests = []
@@ -1124,6 +1310,8 @@ def get_curriculum_payload():
             "weapon_category": q.get("weapon_category", "Python Tool"),
             "weapon_name": q.get("weapon_name", ""),
             "weapon_explain": q.get("weapon_explain", ""),
+            "demo_narration": q.get("demo_narration", ""),
+            "demo_code": q.get("demo_code", ""),
             "story_beat": q.get("story_beat", ""),
             "goal_short": q["goal_short"],
             "example_code": q.get("example_code", ""),

@@ -19,6 +19,16 @@ class FocusPyTestSuite(unittest.TestCase):
         self.assertEqual(len(QUESTS), 12)
         for q in QUESTS:
             qid = q["id"]
+            # Live AI demo example must exist and execute cleanly with real output
+            self.assertTrue(q.get("demo_code"), f"Missing demo_code on {qid}")
+            self.assertTrue(q.get("demo_narration"), f"Missing demo_narration on {qid}")
+            demo_run = execute_code(q["demo_code"], quest_id=None)
+            self.assertTrue(demo_run["ok"], f"Live demo_code failed on {qid}: {demo_run}")
+            self.assertTrue(
+                bool(demo_run["stdout"].strip() or demo_run["tables"] or demo_run["plots"]),
+                f"Live demo_code produced no visible output on {qid}",
+            )
+
             # Starter code should not prematurely pass or mark substeps done
             starter_mon = analyze_live_code(q["starter_code"], cursor_line=1, quest_id=qid, trigger="pause")
             self.assertFalse(
@@ -222,6 +232,7 @@ class FocusPyTestSuite(unittest.TestCase):
                 q.get("max_quip", ""),
                 q.get("rival_quip", ""),
                 q.get("rival_defeat", ""),
+                q.get("demo_narration", ""),
                 q.get("weapon_explain", ""),
                 q.get("story_beat", ""),
                 q.get("voice_script", ""),

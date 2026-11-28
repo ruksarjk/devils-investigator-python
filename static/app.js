@@ -47,8 +47,12 @@ const state = {
   activeQuestId: "py-1",
   completedQuests: new Set(),
   purchasedUpgrades: new Set(),
+  seenDemos: new Set(),
   savedCode: {},
   activeTab: "docket", // "docket" | "arena" | "penthouse"
+  turnPhase: "player", // "demo" | "demo-done" | "player"
+  demoTimer: null,
+  demoRunId: 0,
 
   isSpeaking: false,
   speechRunToken: 0,
@@ -111,6 +115,11 @@ const el = {
   hintBtn: document.getElementById("hint-btn"),
 
   editorLabel: document.getElementById("editor-label"),
+  turnBanner: document.getElementById("turn-banner"),
+  turnBadge: document.getElementById("turn-badge"),
+  turnText: document.getElementById("turn-text"),
+  turnActionBtn: document.getElementById("turn-action-btn"),
+  editorBox: document.getElementById("editor-box"),
   resetBtn: document.getElementById("reset-btn"),
   runBtn: document.getElementById("run-btn"),
   lineGutter: document.getElementById("line-gutter"),
@@ -213,10 +222,28 @@ function persistProgress() {
   }).catch(() => {});
 }
 
+function cancelDemoAnimation() {
+  state.demoRunId += 1;
+  if (state.demoTimer) {
+    clearInterval(state.demoTimer);
+    state.demoTimer = null;
+  }
+}
+
+function shouldAutoPlayDemo(quest) {
+  return (
+    Boolean(quest && quest.demo_code) &&
+    !state.completedQuests.has(quest.id) &&
+    !state.seenDemos.has(quest.id) &&
+    !state.savedCode[quest.id]
+  );
+}
+
 // ---------------- TAB NAVIGATION ----------------
 
 function switchTab(tabName, { speakBriefing = false } = {}) {
   stopVoice();
+  cancelDemoAnimation();
   state.activeTab = tabName;
   el.tabDocket.classList.toggle("active", tabName === "docket");
   el.tabArena.classList.toggle("active", tabName === "arena");
@@ -232,10 +259,13 @@ function switchTab(tabName, { speakBriefing = false } = {}) {
   } else if (tabName === "penthouse") {
     renderPenthouse();
   } else if (tabName === "arena") {
-    updateGutter();
-    if (speakBriefing) {
-      const q = getQuest();
-      if (q) speakShowdownBriefing(q);
+    const q = getQuest();
+    if (q) {
+      if (shouldAutoPlayDemo(q)) {
+        startPipLiveDemo(q, { speakDemo: speakBriefing });
+      } else {
+        startPlayerTurn(q, { speakChallenge: speakBriefing });
+      }
     }
   }
 }
@@ -541,10 +571,160 @@ function renderColumns(quest) {
   });
 }
 
+// ---------------- GUIDED 2-TURN FLOW: PIP'S LIVE DEMO -> PLAYER'S TURN ----------------
+
+async function runPipDemoCode(quest, myDemoId) {
+  el.runBtn.textContent = "🤖 Running Example...";
+  try {
+    const res = await fetch("/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: quest.demo_code, quest_id: null }),
+    });
+    const data = await res.json();
+    if (state.demoRunId !== myDemoId) return;
+
+    el.outputEmpty.classList.add("hidden");
+    renderPlots(data.plots || []);
+    renderTables(data.tables || []);
+    if (data.stdout && data.stdout.trim()) {
+      el.stdoutBox.textContent = data.stdout.trimEnd();
+      el.stdoutBox.classList.remove("hidden");
+    }
+
+    el.achievementCard.innerHTML = `
+      <div class="achievement-top">
+        <span>🤖 Pip's Example Executed Cleanly!</span>
+        <span class="achievement-bounty">Example #1 Complete</span>
+      </div>
+      <p class="achievement-clue">See how Pip wrote and ran that example above? Click <strong>🎯 Got It! Start My Turn →</strong> to code yours!</p>
+    `;
+    el.achievementCard.classList.remove("hidden");
+  } catch (_) {}
+
+  if (state.demoRunId !== myDemoId) return;
+  state.turnPhase = "demo-done";
+  el.editorBox.classList.remove("demo-typing");
+  el.turnBanner.dataset.phase = "demo-done";
+  el.turnBadge.textContent = "✅ EXAMPLE COMPLETE";
+  el.turnText.textContent = "Pip finished her example! Inspect the code & output, then take the wheel.";
+  el.turnActionBtn.textContent = "🎯 Got It! Start My Turn →";
+  el.runBtn.disabled = false;
+  el.runBtn.textContent = "🎯 Got It! Start My Turn →";
+}
+
+function startPipLiveDemo(quest, { speakDemo = true } = {}) {
+  cancelDemoAnimation();
+  const myDemoId = state.demoRunId;
+  state.turnPhase = "demo";
+
+  el.turnBanner.dataset.phase = "demo";
+  el.turnBadge.textContent = "🤖 STEP 1: PIP'S LIVE EXAMPLE";
+  el.turnText.textContent = "Watch Pip write & execute a working example first...";
+  el.turnActionBtn.textContent = "⏭️ Skip to My Turn →";
+
+  el.editorLabel.textContent = `Pip's Live Demo (skill_${quest.number}_example.py)`;
+  el.codeEditor.readOnly = true;
+  el.editorBox.classList.add("demo-typing");
+  el.codeEditor.value = "";
+  updateGutter();
+  highlightLine(null);
+  clearOutput();
+  el.outputEmpty.textContent = "Pip is typing a live Python example...";
+
+  el.runBtn.disabled = true;
+  el.runBtn.textContent = "🤖 Pip Typing...";
+
+  if (speakDemo && quest.demo_narration) {
+    speakTurns(
+      [
+        {
+          character: "pip",
+          panelId: "weapon-box",
+          coachText: plainSpoken(quest.demo_narration),
+          text: plainSpoken(quest.demo_narration),
+        },
+      ],
+      "speaking"
+    );
+  } else if (quest.demo_narration) {
+    el.coachText.textContent = plainSpoken(quest.demo_narration);
+  }
+
+  const targetSrc = quest.demo_code || quest.example_code || "";
+  let pos = 0;
+  state.demoTimer = setInterval(() => {
+    if (state.demoRunId !== myDemoId) {
+      clearInterval(state.demoTimer);
+      state.demoTimer = null;
+      return;
+    }
+    pos = Math.min(targetSrc.length, pos + 4);
+    el.codeEditor.value = targetSrc.slice(0, pos);
+    updateGutter();
+    if (pos >= targetSrc.length) {
+      clearInterval(state.demoTimer);
+      state.demoTimer = null;
+      runPipDemoCode(quest, myDemoId);
+    }
+  }, 24);
+}
+
+function startPlayerTurn(quest, { speakChallenge = false } = {}) {
+  cancelDemoAnimation();
+  state.seenDemos.add(quest.id);
+  state.turnPhase = "player";
+
+  el.turnBanner.dataset.phase = "player";
+  el.turnBadge.textContent = "⚡ STEP 2: YOUR TURN, MAX!";
+  el.turnText.textContent = "Now apply that same skill to write Move 1 & Move 2 below!";
+  el.turnActionBtn.textContent = "🎬 Watch Pip Do Example";
+
+  const termPrefix = state.purchasedUpgrades.has("terminal") ? "Turbo Mainframe" : "Python Terminal";
+  el.editorLabel.textContent = `${termPrefix} (case_${quest.number}.py)`;
+
+  el.codeEditor.readOnly = false;
+  el.editorBox.classList.remove("demo-typing");
+  el.codeEditor.value = state.savedCode[quest.id] || quest.starter_code;
+  updateGutter();
+  highlightLine(null);
+
+  clearOutput();
+  el.outputEmpty.innerHTML =
+    "Press <strong>⚡ Execute Objection</strong> (or ⌘+Enter) to fire your Python script at the opponent's alibi!";
+  el.runBtn.disabled = false;
+  el.runBtn.textContent = "⚡ Execute Objection (Run)";
+
+  checkLiveCode("pause", { silent: true });
+  el.codeEditor.focus();
+
+  if (speakChallenge && !state.completedQuests.has(quest.id)) {
+    const turns = [];
+    if (quest.max_quip) {
+      turns.push({
+        character: "max",
+        panelId: "fighter-max",
+        coachText: quest.max_quip,
+        text: plainSpoken(quest.max_quip),
+      });
+    }
+    if (quest.rival_quip) {
+      turns.push({
+        character: quest.rival_key || "vance",
+        panelId: "fighter-rival",
+        coachText: quest.rival_quip,
+        text: plainSpoken(quest.rival_quip),
+      });
+    }
+    if (turns.length) speakTurns(turns, "speaking");
+  }
+}
+
 function selectLesson(questId, { autoSpeak = true } = {}) {
-  if (state.activeQuestId && el.codeEditor.value) {
+  if (state.activeQuestId && state.turnPhase === "player" && el.codeEditor.value) {
     state.savedCode[state.activeQuestId] = el.codeEditor.value;
   }
+  cancelDemoAnimation();
   const quest = state.quests.find((q) => q.id === questId);
   if (!quest) return;
 
@@ -576,8 +756,6 @@ function selectLesson(questId, { autoSpeak = true } = {}) {
     el.exampleSnippet.classList.add("hidden");
   }
 
-  const termPrefix = state.purchasedUpgrades.has("terminal") ? "Turbo Mainframe" : "Python Terminal";
-  el.editorLabel.textContent = `${termPrefix} (case_${quest.number}.py)`;
   el.hintBtn.textContent = "💡 Hint";
 
   const alreadyWon = state.completedQuests.has(quest.id);
@@ -585,22 +763,23 @@ function selectLesson(questId, { autoSpeak = true } = {}) {
   renderCredibilityAndTargets(quest, [], alreadyWon);
   renderColumns(quest);
 
-  el.codeEditor.value = state.savedCode[quest.id] || quest.starter_code;
-  updateGutter();
-  highlightLine(null);
-  clearOutput();
   el.nextLessonCta.classList.add("hidden");
   el.shopShortcutBtn.classList.add("hidden");
-
   el.voiceCoach.dataset.state = "idle";
-  el.coachText.textContent = "Pip is watching your syntax live. Click Hear Banter & Skill anytime!";
 
-  checkLiveCode("pause", { silent: true });
-
-  if (autoSpeak && state.activeTab === "arena") {
-    speakShowdownBriefing(quest);
-  } else if (!autoSpeak) {
-    stopVoice();
+  if (state.activeTab === "arena") {
+    if (shouldAutoPlayDemo(quest)) {
+      startPipLiveDemo(quest, { speakDemo: autoSpeak });
+    } else {
+      startPlayerTurn(quest, { speakChallenge: autoSpeak });
+    }
+  } else {
+    state.turnPhase = "player";
+    el.codeEditor.readOnly = false;
+    el.codeEditor.value = state.savedCode[quest.id] || quest.starter_code;
+    updateGutter();
+    clearOutput();
+    if (!autoSpeak) stopVoice();
   }
 }
 
@@ -638,6 +817,7 @@ function scheduleMonitor(trigger = "pause") {
 }
 
 async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
+  if (state.turnPhase !== "player") return;
   const quest = getQuest();
   if (!quest) return;
   const code = el.codeEditor.value;
@@ -700,6 +880,10 @@ function clearOutput() {
 
 async function runCode() {
   const quest = getQuest();
+  if (state.turnPhase !== "player") {
+    startPlayerTurn(quest, { speakChallenge: true });
+    return;
+  }
   el.runBtn.disabled = true;
   el.runBtn.textContent = "Cross-Examining...";
   clearOutput();
@@ -886,8 +1070,22 @@ function bindEvents() {
     }
   };
 
+  el.turnActionBtn.onclick = () => {
+    const q = getQuest();
+    if (!q) return;
+    if (state.turnPhase === "player") {
+      if (el.codeEditor.value) state.savedCode[q.id] = el.codeEditor.value;
+      startPipLiveDemo(q, { speakDemo: true });
+    } else {
+      startPlayerTurn(q, { speakChallenge: true });
+    }
+  };
+
   el.hintBtn.onclick = () => {
     const q = getQuest();
+    if (state.turnPhase !== "player") {
+      startPlayerTurn(q, { speakChallenge: false });
+    }
     if (state.hintStage === 0) {
       state.hintStage = 1;
       el.hintBtn.textContent = "✨ Show Code";
@@ -909,11 +1107,7 @@ function bindEvents() {
   el.resetBtn.onclick = () => {
     const q = getQuest();
     delete state.savedCode[q.id];
-    el.codeEditor.value = q.starter_code;
-    updateGutter();
-    highlightLine(null);
-    clearOutput();
-    checkLiveCode("pause", { silent: true });
+    startPlayerTurn(q, { speakChallenge: false });
   };
 
   el.lessonSelect.onchange = (e) => selectLesson(e.target.value);

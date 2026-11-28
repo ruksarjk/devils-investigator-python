@@ -992,6 +992,85 @@ code {
   cursor: pointer;
 }
 
+/* 2-Turn Guided Demo -> Player Turn Banner */
+.turn-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 11px;
+  border: 2px solid rgba(56, 189, 248, 0.5);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(244, 114, 182, 0.12));
+  flex-wrap: wrap;
+}
+
+.turn-banner[data-phase="demo-done"] {
+  border-color: var(--green);
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0.2), rgba(251, 191, 36, 0.15));
+}
+
+.turn-banner[data-phase="player"] {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.09);
+}
+
+.turn-banner-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.turn-badge {
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--cyan);
+  color: #082f49;
+}
+
+.turn-banner[data-phase="demo-done"] .turn-badge {
+  background: var(--green);
+  color: #052e16;
+}
+
+.turn-banner[data-phase="player"] .turn-badge {
+  background: var(--gold);
+  color: #1c1917;
+}
+
+.turn-text {
+  font-size: 0.83rem;
+  font-weight: 650;
+  color: #f1f5f9;
+}
+
+.turn-action-btn {
+  background: rgba(12, 10, 24, 0.85);
+  color: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.79rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.turn-banner[data-phase="demo-done"] .turn-action-btn {
+  background: linear-gradient(135deg, #34d399, #fde047);
+  color: #052e16;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.editor-box.demo-typing {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+}
+
 /* Editor & Output */
 .editor-header {
   display: flex;

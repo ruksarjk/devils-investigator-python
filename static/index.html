@@ -210,6 +210,15 @@
 
       <!-- Right Column: Python Attack Terminal & Verdict Evidence -->
       <section class="card editor-card" aria-label="Python Terminal">
+        <!-- 2-Turn Guided Flow Banner: Step 1 Watch Pip Do Example -> Step 2 Player's Turn -->
+        <div class="turn-banner" id="turn-banner" data-phase="demo">
+          <div class="turn-banner-info">
+            <span class="turn-badge" id="turn-badge">🤖 STEP 1: PIP'S EXAMPLE</span>
+            <span class="turn-text" id="turn-text">Watch Pip code &amp; run the first example live...</span>
+          </div>
+          <button id="turn-action-btn" class="turn-action-btn" type="button">⏭️ Skip to My Turn →</button>
+        </div>
+
         <div class="editor-header">
           <span class="editor-label" id="editor-label">Python Attack Terminal</span>
           <div class="editor-btns">
@@ -218,7 +227,7 @@
           </div>
         </div>
 
-        <div class="editor-box">
+        <div class="editor-box" id="editor-box">
           <div class="line-gutter" id="line-gutter" aria-hidden="true">1</div>
           <div class="editor-stage">
             <div class="line-highlight hidden" id="line-highlight"></div>
