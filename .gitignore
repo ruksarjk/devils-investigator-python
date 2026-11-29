@@ -4,7 +4,8 @@ __pycache__/
 *.py[cod]
 .DS_Store
 
-# Generated neural TTS audio cache & downloaded ONNX voice weights (>330MB)
+# Generated audio caches & optional local ONNX voice weights
+.sfx_cache/
 .voice_cache/
 kokoro-en-v0_19/
 

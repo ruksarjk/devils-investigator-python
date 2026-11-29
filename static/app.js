@@ -1,34 +1,39 @@
 /**
  * Devil's Investigator: Max Sterling's Python Showdown
- * Inspired by Devil's Attorney (1337 Game Design):
- * - Witty rival courtroom/showdown banter with 100% American neural character voices
- * - Credibility / Alibi HP bar & Evidence Targets shattered by running Python code
- * - Weapon-First skill unlocks + clear tactical coding moves
- * - 1980s Penthouse Upgrade Shop fueled by your case bonus checks
+ * Audio Feel: Ace Attorney / Undertale style character pitch blips, courtroom gavel &
+ * cash-register SFX, and an optional smooth 1980s Devil's Attorney synth groove (zero robotic TTS).
  */
 
 const PROLOGUE_TURNS = [
   {
     character: "max",
     panelId: "panel-max",
+    balloonSelector: "#panel-max .speech-balloon",
+    wrapQuotes: true,
     text:
       "I don't do charity, and I don't do Excel macros. HarborShield's Auto Loss Ratio hit 89%, which means $1,420,000 in bonus-worthy fraud is hiding in the data.",
   },
   {
     character: "mei",
     panelId: "panel-mei",
+    balloonSelector: "#panel-mei .speech-balloon",
+    wrapQuotes: true,
     text:
       "Welcome aboard, Sterling! Three shell garages are draining policyholder reserves across Claims, Procurement, and Finance. Crack every case and the bounty fees are yours!",
   },
   {
     character: "vance",
     panelId: "panel-vance",
+    balloonSelector: "#panel-vance .speech-balloon",
+    wrapQuotes: true,
     text:
       "Seriously, a hotshot coder in a teal blazer? Good luck digging through 400 unread FNOL emails and five separate systems before Friday's 5 PM wire release!",
   },
   {
     character: "pip",
     panelId: "panel-pip",
+    balloonSelector: "#panel-pip .speech-balloon",
+    wrapQuotes: true,
     text:
       "Woof, let's roast them, Max! Before every showdown I will equip you with a new Python skill, and watch your code live so zero typos slow down your attack!",
   },
@@ -40,6 +45,14 @@ const RIVAL_PORTRAITS = {
   mei: "/img/mei.png",
 };
 
+const CHAR_BLIPS = {
+  max: "blip_max",
+  mei: "blip_mei",
+  vance: "blip_rival",
+  vinny: "blip_rival",
+  pip: "blip_pip",
+};
+
 const state = {
   tracks: [],
   quests: [],
@@ -49,15 +62,22 @@ const state = {
   purchasedUpgrades: new Set(),
   seenDemos: new Set(),
   savedCode: {},
-  activeTab: "docket", // "docket" | "arena" | "penthouse"
-  turnPhase: "player", // "demo" | "demo-done" | "player"
+  activeTab: "docket",
+  turnPhase: "player",
+
+  sfxEnabled: true,
+  bgmEnabled: false,
+  audioCtx: null,
+  lastBlipAt: 0,
+
+  isAnimatingBanter: false,
+  banterRunId: 0,
+  pendingRestores: [],
+
   demoTimer: null,
   demoRunId: 0,
-
-  isSpeaking: false,
-  speechRunToken: 0,
-  speechAbortCtrl: null,
   lastSpokenIssueId: null,
+  prevDoneMoves: 0,
   pauseTimer: null,
   hintStage: 0,
 };
@@ -66,6 +86,8 @@ const el = {
   tabDocket: document.getElementById("tab-docket"),
   tabArena: document.getElementById("tab-arena"),
   tabPenthouse: document.getElementById("tab-penthouse"),
+  sfxToggleBtn: document.getElementById("sfx-toggle-btn"),
+  bgmToggleBtn: document.getElementById("bgm-toggle-btn"),
 
   docketScreen: document.getElementById("docket-screen"),
   missionScreen: document.getElementById("mission-screen"),
@@ -153,12 +175,6 @@ function formatCode(str) {
     .replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
-function plainSpoken(str) {
-  return String(str || "")
-    .replace(/`/g, "")
-    .replace(/_/g, " ");
-}
-
 function getQuest() {
   return state.quests.find((q) => q.id === state.activeQuestId) || state.quests[0];
 }
@@ -168,27 +184,219 @@ function getCursorLine() {
   return el.codeEditor.value.slice(0, pos).split("\n").length;
 }
 
-// Retro 1980s Synth Chord Stinger (Web Audio API, zero external audio files required)
-function playRetroSynthChord(kind = "victory") {
+// ---------------- RETRO ACE ATTORNEY AUDIO & SFX ENGINE ----------------
+
+function getAudioCtx() {
+  if (!state.audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) state.audioCtx = new Ctx();
+  }
+  if (state.audioCtx && state.audioCtx.state === "suspended") {
+    state.audioCtx.resume().catch(() => {});
+  }
+  return state.audioCtx;
+}
+
+function playWebAudioFallback(sound) {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const notes = kind === "victory" ? [261.63, 329.63, 392.0, 523.25] : [220, 277.18, 329.63];
-    notes.forEach((freq, idx) => {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const tone = (freq, endFreq, dur, type = "triangle", gainPeak = 0.06, delay = 0) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.055);
-      gain.gain.setValueAtTime(0.05, ctx.currentTime + idx * 0.055);
-      gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + idx * 0.055 + 0.45);
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + delay);
+      if (endFreq !== freq) {
+        osc.frequency.linearRampToValueAtTime(endFreq, now + delay + dur);
+      }
+      gain.gain.setValueAtTime(gainPeak, now + delay);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + delay + dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + idx * 0.055);
-      osc.stop(ctx.currentTime + idx * 0.055 + 0.48);
-    });
+      osc.start(now + delay);
+      osc.stop(now + delay + dur + 0.01);
+    };
+
+    if (sound === "blip_max") tone(152, 162, 0.05, "triangle", 0.06);
+    else if (sound === "blip_rival") tone(242, 218, 0.048, "square", 0.035);
+    else if (sound === "blip_mei") tone(315, 330, 0.048, "triangle", 0.05);
+    else if (sound === "blip_pip") tone(466, 554, 0.045, "sine", 0.05);
+    else if (sound === "type_tick") tone(680, 500, 0.022, "triangle", 0.025);
+    else if (sound === "target_lock") {
+      tone(587.33, 620, 0.065, "sine", 0.06, 0);
+      tone(880, 932, 0.11, "triangle", 0.07, 0.08);
+    } else if (sound === "alert_nudge") {
+      tone(392, 392, 0.08, "triangle", 0.05, 0);
+      tone(329.63, 329.63, 0.12, "triangle", 0.045, 0.09);
+    } else if (sound === "cash_chaching") {
+      tone(987.77, 987.77, 0.12, "sine", 0.07, 0);
+      tone(1318.51, 1318.51, 0.35, "sine", 0.08, 0.085);
+    } else if (sound === "gavel_slam") {
+      [261.63, 329.63, 392.0, 523.25].forEach((f, i) => {
+        tone(f, f, 0.42, "sawtooth", 0.035, 0.09 + i * 0.025);
+      });
+    }
   } catch (_) {}
 }
+
+function playSfx(sound, volume = 0.85) {
+  if (!state.sfxEnabled) return;
+  const now = performance.now();
+  if (sound.startsWith("blip_") || sound === "type_tick") {
+    if (now - state.lastBlipAt < 65) return;
+    state.lastBlipAt = now;
+  }
+  playWebAudioFallback(sound);
+  fetch("/api/sfx", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sound, volume }),
+  }).catch(() => {});
+}
+
+function setGrooveEnabled(enabled) {
+  state.bgmEnabled = Boolean(enabled);
+  el.bgmToggleBtn.textContent = state.bgmEnabled ? "🎹 80s Groove: ON" : "🎹 80s Groove: OFF";
+  el.bgmToggleBtn.classList.toggle("groove-on", state.bgmEnabled);
+  fetch("/api/bgm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled: state.bgmEnabled }),
+  }).catch(() => {});
+}
+
+// ---------------- ACE ATTORNEY TYPEWRITER BANTER ----------------
+
+function clearPanelHighlights() {
+  document.querySelectorAll(".speaking-panel").forEach((node) => {
+    node.classList.remove("speaking-panel");
+  });
+}
+
+function stopBanter() {
+  state.banterRunId += 1;
+  state.isAnimatingBanter = false;
+  while (state.pendingRestores.length) {
+    const restoreFn = state.pendingRestores.pop();
+    try {
+      restoreFn();
+    } catch (_) {}
+  }
+  clearPanelHighlights();
+  el.speakBtn.textContent = "💬 Replay Banter";
+  el.narrateStoryBtn.textContent = "💬 Play Intro Banter";
+  if (el.voiceCoach.dataset.state === "speaking") {
+    el.voiceCoach.dataset.state = "idle";
+  }
+}
+
+function animateTypewriter(targetEl, fullText, blipSound, myRunId, { wrapQuotes = false } = {}) {
+  return new Promise((resolve) => {
+    if (!targetEl) {
+      resolve();
+      return;
+    }
+    const finalDisplay = wrapQuotes ? `"${fullText}"` : fullText;
+    state.pendingRestores.push(() => {
+      targetEl.textContent = finalDisplay;
+    });
+
+    let idx = 0;
+    const step = 3;
+    const timer = setInterval(() => {
+      if (state.banterRunId !== myRunId) {
+        clearInterval(timer);
+        targetEl.textContent = finalDisplay;
+        resolve();
+        return;
+      }
+      idx = Math.min(fullText.length, idx + step);
+      const slice = fullText.slice(0, idx);
+      targetEl.textContent = wrapQuotes ? `"${slice}"` : slice;
+
+      const lastCh = slice[slice.length - 1] || "";
+      if (/[A-Za-z0-9]/.test(lastCh)) {
+        playSfx(blipSound, 0.75);
+      }
+
+      if (idx >= fullText.length) {
+        clearInterval(timer);
+        targetEl.textContent = finalDisplay;
+        setTimeout(resolve, 180);
+      }
+    }, 26);
+  });
+}
+
+async function playBanterTurns(turns) {
+  if (!turns || !turns.length) return;
+  stopBanter();
+
+  const myRunId = state.banterRunId;
+  state.isAnimatingBanter = true;
+  el.speakBtn.textContent = "⏭️ Skip";
+  el.narrateStoryBtn.textContent = "⏭️ Skip Intro";
+
+  for (const turn of turns) {
+    if (state.banterRunId !== myRunId) break;
+    clearPanelHighlights();
+    if (turn.panelId) {
+      const p = document.getElementById(turn.panelId);
+      if (p) p.classList.add("speaking-panel");
+    }
+    if (turn.character === "pip") {
+      el.voiceCoach.dataset.state = "speaking";
+    } else if (el.voiceCoach.dataset.state === "speaking") {
+      el.voiceCoach.dataset.state = "idle";
+    }
+
+    const target =
+      turn.targetEl ||
+      (turn.balloonSelector ? document.querySelector(turn.balloonSelector) : null);
+    const blip = CHAR_BLIPS[turn.character] || "blip_pip";
+    await animateTypewriter(target, turn.text, blip, myRunId, {
+      wrapQuotes: Boolean(turn.wrapQuotes),
+    });
+  }
+
+  if (state.banterRunId === myRunId) {
+    state.pendingRestores = [];
+    state.isAnimatingBanter = false;
+    clearPanelHighlights();
+    el.speakBtn.textContent = "💬 Replay Banter";
+    el.narrateStoryBtn.textContent = "💬 Play Intro Banter";
+    if (el.voiceCoach.dataset.state === "speaking") {
+      el.voiceCoach.dataset.state = "idle";
+    }
+  }
+}
+
+function playArenaBanter(quest) {
+  const turns = [];
+  if (quest.max_quip) {
+    turns.push({
+      character: "max",
+      panelId: "fighter-max",
+      targetEl: el.maxQuip,
+      wrapQuotes: true,
+      text: quest.max_quip,
+    });
+  }
+  if (quest.rival_quip) {
+    turns.push({
+      character: quest.rival_key || "vance",
+      panelId: "fighter-rival",
+      targetEl: el.rivalQuip,
+      wrapQuotes: true,
+      text: quest.rival_quip,
+    });
+  }
+  playBanterTurns(turns);
+}
+
+// ---------------- PROGRESS & STATS ----------------
 
 function computeCashAndStats() {
   let earned = 0;
@@ -241,8 +449,8 @@ function shouldAutoPlayDemo(quest) {
 
 // ---------------- TAB NAVIGATION ----------------
 
-function switchTab(tabName, { speakBriefing = false } = {}) {
-  stopVoice();
+function switchTab(tabName, { animateArena = false } = {}) {
+  stopBanter();
   cancelDemoAnimation();
   state.activeTab = tabName;
   el.tabDocket.classList.toggle("active", tabName === "docket");
@@ -262,133 +470,15 @@ function switchTab(tabName, { speakBriefing = false } = {}) {
     const q = getQuest();
     if (q) {
       if (shouldAutoPlayDemo(q)) {
-        startPipLiveDemo(q, { speakDemo: speakBriefing });
+        startPipLiveDemo(q, { playTicks: animateArena });
       } else {
-        startPlayerTurn(q, { speakChallenge: speakBriefing });
+        startPlayerTurn(q, { animateBanter: animateArena });
       }
     }
   }
 }
 
-// ---------------- MULTI-CHARACTER VOICE ENGINE ----------------
-
-function clearPanelHighlights() {
-  document.querySelectorAll(".speaking-panel").forEach((node) => {
-    node.classList.remove("speaking-panel");
-  });
-}
-
-function stopVoice({ notifyBackend = true } = {}) {
-  state.speechRunToken += 1;
-  if (state.speechAbortCtrl) {
-    state.speechAbortCtrl.abort();
-    state.speechAbortCtrl = null;
-  }
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
-  state.isSpeaking = false;
-  clearPanelHighlights();
-  el.speakBtn.textContent = "🔊 Hear Banter & Skill";
-  el.narrateStoryBtn.textContent = "🔊 Play Opening Banter";
-  if (el.voiceCoach.dataset.state === "speaking") {
-    el.voiceCoach.dataset.state = "idle";
-  }
-  if (notifyBackend) {
-    fetch("/api/tts/stop", { method: "POST" }).catch(() => {});
-  }
-}
-
-async function speakTurns(turns, visualState = "speaking") {
-  if (!turns || !turns.length) return;
-  stopVoice({ notifyBackend: false });
-
-  const myToken = state.speechRunToken;
-  state.isSpeaking = true;
-  el.speakBtn.textContent = "⏹ Stop";
-  el.narrateStoryBtn.textContent = "⏹ Stop Banter";
-
-  try {
-    for (const turn of turns) {
-      if (state.speechRunToken !== myToken) break;
-      clearPanelHighlights();
-      if (turn.panelId) {
-        const panelEl = document.getElementById(turn.panelId);
-        if (panelEl) panelEl.classList.add("speaking-panel");
-      }
-      if (turn.coachText) {
-        el.coachText.textContent = turn.coachText;
-      }
-      if (turn.character === "pip") {
-        el.voiceCoach.dataset.state = visualState;
-      } else if (el.voiceCoach.dataset.state === "speaking") {
-        el.voiceCoach.dataset.state = "idle";
-      }
-
-      const abortCtrl = new AbortController();
-      state.speechAbortCtrl = abortCtrl;
-
-      const res = await fetch("/api/tts/speak", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: abortCtrl.signal,
-        body: JSON.stringify({
-          text: turn.text,
-          character: turn.character || "pip",
-        }),
-      });
-      if (!res.ok) throw new Error("TTS failed");
-    }
-  } catch (err) {
-    if (err.name === "AbortError") return;
-  } finally {
-    if (state.speechRunToken === myToken) {
-      state.speechAbortCtrl = null;
-      state.isSpeaking = false;
-      clearPanelHighlights();
-      el.speakBtn.textContent = "🔊 Hear Banter & Skill";
-      el.narrateStoryBtn.textContent = "🔊 Play Opening Banter";
-      if (el.voiceCoach.dataset.state === "speaking") {
-        el.voiceCoach.dataset.state = "idle";
-      }
-    }
-  }
-}
-
-function speak(text, visualState = "speaking", character = "pip") {
-  return speakTurns([{ character, text }], visualState);
-}
-
-function speakShowdownBriefing(quest) {
-  const turns = [];
-  if (quest.max_quip) {
-    turns.push({
-      character: "max",
-      panelId: "fighter-max",
-      coachText: quest.max_quip,
-      text: plainSpoken(quest.max_quip),
-    });
-  }
-  if (quest.rival_quip) {
-    turns.push({
-      character: quest.rival_key || "vance",
-      panelId: "fighter-rival",
-      coachText: quest.rival_quip,
-      text: plainSpoken(quest.rival_quip),
-    });
-  }
-  if (quest.weapon_explain) {
-    turns.push({
-      character: "pip",
-      panelId: "weapon-box",
-      coachText: plainSpoken(quest.weapon_explain),
-      text: plainSpoken(quest.weapon_explain),
-    });
-  }
-  speakTurns(turns, "speaking");
-}
-
-// ---------------- HUD, DOCKET & PENTHOUSE RENDERING ----------------
+// ---------------- DOCKET & PENTHOUSE RENDERING ----------------
 
 function updateScoreboard() {
   const { availableCash, swagger } = computeCashAndStats();
@@ -432,8 +522,8 @@ function renderDocketGrid() {
 
   el.docketGrid.querySelectorAll(".case-docket-card").forEach((card) => {
     card.onclick = () => {
-      selectLesson(card.dataset.qid, { autoSpeak: false });
-      switchTab("arena", { speakBriefing: true });
+      selectLesson(card.dataset.qid, { animate: false });
+      switchTab("arena", { animateArena: true });
     };
   });
 }
@@ -484,18 +574,16 @@ function renderPenthouse() {
   el.shopGrid.querySelectorAll(".buy-upgrade-btn").forEach((btn) => {
     btn.onclick = () => {
       const uid = btn.dataset.uid;
-      const item = state.upgrades.find((u) => u.id === uid);
-      if (!item) return;
+      if (!uid) return;
       state.purchasedUpgrades.add(uid);
       persistProgress();
-      playRetroSynthChord("upgrade");
+      playSfx("cash_chaching", 0.95);
       renderPenthouse();
-      speak(`Oh yeah. That ${item.name} really ties the executive suite together.`, "speaking", "max");
     };
   });
 }
 
-// ---------------- SHOWDOWN ARENA UI ----------------
+// ---------------- SHOWDOWN ARENA & 2-TURN DEMO FLOW ----------------
 
 function renderLessonSelect() {
   el.lessonSelect.innerHTML = "";
@@ -523,7 +611,6 @@ function renderCredibilityAndTargets(quest, completedArr = [], caseShattered = f
     remainingHp = 0;
   } else if (completedArr.length) {
     const doneCount = completedArr.filter(Boolean).length;
-    // Locking moves chips preview shield slightly; executing Run Code deals the knockout blow!
     remainingHp = Math.max(Math.round(maxHp * 0.25), Math.round(maxHp * (1 - doneCount * 0.35)));
   }
 
@@ -571,9 +658,7 @@ function renderColumns(quest) {
   });
 }
 
-// ---------------- GUIDED 2-TURN FLOW: PIP'S LIVE DEMO -> PLAYER'S TURN ----------------
-
-async function runPipDemoCode(quest, myDemoId) {
+async function runPipDemoCode(quest, myDemoId, playTicks) {
   el.runBtn.textContent = "🤖 Running Example...";
   try {
     const res = await fetch("/api/run", {
@@ -600,6 +685,7 @@ async function runPipDemoCode(quest, myDemoId) {
       <p class="achievement-clue">See how Pip wrote and ran that example above? Click <strong>🎯 Got It! Start My Turn →</strong> to code yours!</p>
     `;
     el.achievementCard.classList.remove("hidden");
+    if (playTicks) playSfx("target_lock", 0.75);
   } catch (_) {}
 
   if (state.demoRunId !== myDemoId) return;
@@ -613,7 +699,7 @@ async function runPipDemoCode(quest, myDemoId) {
   el.runBtn.textContent = "🎯 Got It! Start My Turn →";
 }
 
-function startPipLiveDemo(quest, { speakDemo = true } = {}) {
+function startPipLiveDemo(quest, { playTicks = true } = {}) {
   cancelDemoAnimation();
   const myDemoId = state.demoRunId;
   state.turnPhase = "demo";
@@ -635,20 +721,8 @@ function startPipLiveDemo(quest, { speakDemo = true } = {}) {
   el.runBtn.disabled = true;
   el.runBtn.textContent = "🤖 Pip Typing...";
 
-  if (speakDemo && quest.demo_narration) {
-    speakTurns(
-      [
-        {
-          character: "pip",
-          panelId: "weapon-box",
-          coachText: plainSpoken(quest.demo_narration),
-          text: plainSpoken(quest.demo_narration),
-        },
-      ],
-      "speaking"
-    );
-  } else if (quest.demo_narration) {
-    el.coachText.textContent = plainSpoken(quest.demo_narration);
+  if (quest.demo_narration) {
+    el.coachText.innerHTML = formatCode(quest.demo_narration);
   }
 
   const targetSrc = quest.demo_code || quest.example_code || "";
@@ -662,18 +736,22 @@ function startPipLiveDemo(quest, { speakDemo = true } = {}) {
     pos = Math.min(targetSrc.length, pos + 4);
     el.codeEditor.value = targetSrc.slice(0, pos);
     updateGutter();
+    if (playTicks && /[A-Za-z0-9]/.test(targetSrc[pos - 1] || "")) {
+      playSfx("type_tick", 0.55);
+    }
     if (pos >= targetSrc.length) {
       clearInterval(state.demoTimer);
       state.demoTimer = null;
-      runPipDemoCode(quest, myDemoId);
+      runPipDemoCode(quest, myDemoId, playTicks);
     }
   }, 24);
 }
 
-function startPlayerTurn(quest, { speakChallenge = false } = {}) {
+function startPlayerTurn(quest, { animateBanter = false } = {}) {
   cancelDemoAnimation();
   state.seenDemos.add(quest.id);
   state.turnPhase = "player";
+  state.prevDoneMoves = 0;
 
   el.turnBanner.dataset.phase = "player";
   el.turnBadge.textContent = "⚡ STEP 2: YOUR TURN, MAX!";
@@ -694,42 +772,28 @@ function startPlayerTurn(quest, { speakChallenge = false } = {}) {
     "Press <strong>⚡ Execute Objection</strong> (or ⌘+Enter) to fire your Python script at the opponent's alibi!";
   el.runBtn.disabled = false;
   el.runBtn.textContent = "⚡ Execute Objection (Run)";
+  el.coachText.textContent = "Pip watches your syntax live and plays a gentle chime if any typo sneaks in!";
 
   checkLiveCode("pause", { silent: true });
   el.codeEditor.focus();
 
-  if (speakChallenge && !state.completedQuests.has(quest.id)) {
-    const turns = [];
-    if (quest.max_quip) {
-      turns.push({
-        character: "max",
-        panelId: "fighter-max",
-        coachText: quest.max_quip,
-        text: plainSpoken(quest.max_quip),
-      });
-    }
-    if (quest.rival_quip) {
-      turns.push({
-        character: quest.rival_key || "vance",
-        panelId: "fighter-rival",
-        coachText: quest.rival_quip,
-        text: plainSpoken(quest.rival_quip),
-      });
-    }
-    if (turns.length) speakTurns(turns, "speaking");
+  if (animateBanter && !state.completedQuests.has(quest.id)) {
+    playArenaBanter(quest);
   }
 }
 
-function selectLesson(questId, { autoSpeak = true } = {}) {
+function selectLesson(questId, { animate = true } = {}) {
   if (state.activeQuestId && state.turnPhase === "player" && el.codeEditor.value) {
     state.savedCode[state.activeQuestId] = el.codeEditor.value;
   }
+  stopBanter();
   cancelDemoAnimation();
   const quest = state.quests.find((q) => q.id === questId);
   if (!quest) return;
 
   state.activeQuestId = quest.id;
   state.lastSpokenIssueId = null;
+  state.prevDoneMoves = 0;
   state.hintStage = 0;
 
   renderLessonSelect();
@@ -769,9 +833,9 @@ function selectLesson(questId, { autoSpeak = true } = {}) {
 
   if (state.activeTab === "arena") {
     if (shouldAutoPlayDemo(quest)) {
-      startPipLiveDemo(quest, { speakDemo: autoSpeak });
+      startPipLiveDemo(quest, { playTicks: animate });
     } else {
-      startPlayerTurn(quest, { speakChallenge: autoSpeak });
+      startPlayerTurn(quest, { animateBanter: animate });
     }
   } else {
     state.turnPhase = "player";
@@ -779,7 +843,6 @@ function selectLesson(questId, { autoSpeak = true } = {}) {
     el.codeEditor.value = state.savedCode[quest.id] || quest.starter_code;
     updateGutter();
     clearOutput();
-    if (!autoSpeak) stopVoice();
   }
 }
 
@@ -812,7 +875,7 @@ function insertAtCursor(text) {
 
 function scheduleMonitor(trigger = "pause") {
   if (state.pauseTimer) clearTimeout(state.pauseTimer);
-  const waitMs = trigger === "newline" ? 450 : 1400;
+  const waitMs = trigger === "newline" ? 450 : 1200;
   state.pauseTimer = setTimeout(() => checkLiveCode(trigger), waitMs);
 }
 
@@ -837,6 +900,11 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
     const data = await res.json();
 
     if (Array.isArray(data.completed_substeps)) {
+      const doneNow = data.completed_substeps.filter(Boolean).length;
+      if (!silent && doneNow > state.prevDoneMoves) {
+        playSfx("target_lock", 0.8);
+      }
+      state.prevDoneMoves = doneNow;
       renderSteps(quest, data.completed_substeps);
       renderCredibilityAndTargets(
         quest,
@@ -853,7 +921,7 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
 
       if (!silent && state.activeTab === "arena" && issue.id !== state.lastSpokenIssueId) {
         state.lastSpokenIssueId = issue.id;
-        speak(plainSpoken(issue.message), "alert", "pip");
+        playSfx("alert_nudge", 0.8);
       }
     } else {
       const wasAlert = state.lastSpokenIssueId !== null;
@@ -881,7 +949,7 @@ function clearOutput() {
 async function runCode() {
   const quest = getQuest();
   if (state.turnPhase !== "player") {
-    startPlayerTurn(quest, { speakChallenge: true });
+    startPlayerTurn(quest, { animateBanter: true });
     return;
   }
   el.runBtn.disabled = true;
@@ -908,7 +976,7 @@ async function runCode() {
       highlightLine(data.error_line || 1);
       el.voiceCoach.dataset.state = "alert";
       el.coachText.innerHTML = formatCode(data.error);
-      speak(plainSpoken(data.error), "alert", "pip");
+      playSfx("alert_nudge", 0.85);
     } else {
       highlightLine(null);
       renderPlots(data.plots || []);
@@ -923,11 +991,8 @@ async function runCode() {
 
         el.damagePopup.textContent = `OBJECTION! -${quest.alibi_hp || 100} HP`;
         el.damagePopup.classList.remove("hidden");
-        playRetroSynthChord("victory");
-
-        if (quest.rival_defeat) {
-          el.rivalQuip.textContent = `"${quest.rival_defeat}"`;
-        }
+        playSfx("gavel_slam", 0.95);
+        setTimeout(() => playSfx("cash_chaching", 0.9), 380);
 
         el.achievementCard.innerHTML = `
           <div class="achievement-top">
@@ -940,23 +1005,19 @@ async function runCode() {
         el.shopShortcutBtn.classList.remove("hidden");
 
         el.voiceCoach.dataset.state = "success";
-        el.coachText.textContent = data.spoken_feedback;
+        el.coachText.innerHTML = `🏆 ${formatCode(quest.clue_unlocked || data.coach_message)}`;
 
-        const victoryTurns = [];
         if (quest.rival_defeat) {
-          victoryTurns.push({
-            character: quest.rival_key || "vance",
-            panelId: "fighter-rival",
-            text: plainSpoken(quest.rival_defeat),
-          });
+          playBanterTurns([
+            {
+              character: quest.rival_key || "vance",
+              panelId: "fighter-rival",
+              targetEl: el.rivalQuip,
+              wrapQuotes: true,
+              text: quest.rival_defeat,
+            },
+          ]);
         }
-        victoryTurns.push({
-          character: "max",
-          panelId: "fighter-max",
-          coachText: data.spoken_feedback,
-          text: data.spoken_feedback,
-        });
-        speakTurns(victoryTurns, "success");
 
         const idx = state.quests.findIndex((q) => q.id === quest.id);
         if (idx < state.quests.length - 1) {
@@ -965,7 +1026,7 @@ async function runCode() {
       } else {
         el.voiceCoach.dataset.state = "idle";
         el.coachText.innerHTML = formatCode(data.coach_message);
-        speak(plainSpoken(data.coach_message), "speaking", "pip");
+        playSfx("alert_nudge", 0.75);
       }
     }
   } finally {
@@ -1009,15 +1070,26 @@ function renderTables(tables) {
 
 function bindEvents() {
   el.tabDocket.onclick = () => switchTab("docket");
-  el.tabArena.onclick = () => switchTab("arena");
+  el.tabArena.onclick = () => switchTab("arena", { animateArena: true });
   el.tabPenthouse.onclick = () => switchTab("penthouse");
   el.shopShortcutBtn.onclick = () => switchTab("penthouse");
 
+  el.sfxToggleBtn.onclick = () => {
+    state.sfxEnabled = !state.sfxEnabled;
+    el.sfxToggleBtn.textContent = state.sfxEnabled ? "🔊 SFX: ON" : "🔇 SFX: OFF";
+    el.sfxToggleBtn.classList.toggle("on", state.sfxEnabled);
+    if (state.sfxEnabled) playSfx("blip_pip", 0.75);
+  };
+
+  el.bgmToggleBtn.onclick = () => {
+    setGrooveEnabled(!state.bgmEnabled);
+  };
+
   el.narrateStoryBtn.onclick = () => {
-    if (state.isSpeaking) {
-      stopVoice();
+    if (state.isAnimatingBanter) {
+      stopBanter();
     } else {
-      speakTurns(PROLOGUE_TURNS, "speaking");
+      playBanterTurns(PROLOGUE_TURNS);
     }
   };
 
@@ -1025,11 +1097,11 @@ function bindEvents() {
     btn.onclick = () => {
       const charKey = btn.dataset.char;
       const turn = PROLOGUE_TURNS.find((t) => t.character === charKey);
-      if (turn) speakTurns([turn], "speaking");
+      if (turn) playBanterTurns([turn]);
     };
   });
 
-  el.startGameTopBtn.onclick = () => switchTab("arena", { speakBriefing: true });
+  el.startGameTopBtn.onclick = () => switchTab("arena", { animateArena: true });
 
   el.codeEditor.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -1063,10 +1135,10 @@ function bindEvents() {
   });
 
   el.speakBtn.onclick = () => {
-    if (state.isSpeaking) {
-      stopVoice();
+    if (state.isAnimatingBanter) {
+      stopBanter();
     } else {
-      speakShowdownBriefing(getQuest());
+      playArenaBanter(getQuest());
     }
   };
 
@@ -1075,31 +1147,30 @@ function bindEvents() {
     if (!q) return;
     if (state.turnPhase === "player") {
       if (el.codeEditor.value) state.savedCode[q.id] = el.codeEditor.value;
-      startPipLiveDemo(q, { speakDemo: true });
+      startPipLiveDemo(q, { playTicks: true });
     } else {
-      startPlayerTurn(q, { speakChallenge: true });
+      startPlayerTurn(q, { animateBanter: true });
     }
   };
 
   el.hintBtn.onclick = () => {
     const q = getQuest();
     if (state.turnPhase !== "player") {
-      startPlayerTurn(q, { speakChallenge: false });
+      startPlayerTurn(q, { animateBanter: false });
     }
     if (state.hintStage === 0) {
       state.hintStage = 1;
       el.hintBtn.textContent = "✨ Show Code";
       el.coachText.innerHTML = formatCode(q.hints.nudge);
-      speak(plainSpoken(q.hints.nudge), "speaking", "pip");
+      playSfx("blip_pip", 0.85);
     } else {
       state.hintStage = 0;
       el.hintBtn.textContent = "💡 Hint";
       el.codeEditor.value = q.solution || q.starter_code.trimEnd() + "\n" + q.hints.next_line + "\n";
       updateGutter();
       checkLiveCode("pause", { silent: true });
-      const msg = "Pip loaded the objection code into your terminal. Press Execute Objection to shatter their alibi!";
-      el.coachText.textContent = msg;
-      speak(msg, "speaking", "pip");
+      el.coachText.textContent = "Pip loaded the objection code into your terminal. Press Execute Objection!";
+      playSfx("target_lock", 0.85);
     }
   };
 
@@ -1107,21 +1178,21 @@ function bindEvents() {
   el.resetBtn.onclick = () => {
     const q = getQuest();
     delete state.savedCode[q.id];
-    startPlayerTurn(q, { speakChallenge: false });
+    startPlayerTurn(q, { animateBanter: false });
   };
 
-  el.lessonSelect.onchange = (e) => selectLesson(e.target.value);
+  el.lessonSelect.onchange = (e) => selectLesson(e.target.value, { animate: true });
   el.prevBtn.onclick = () => {
     const idx = state.quests.findIndex((q) => q.id === state.activeQuestId);
-    if (idx > 0) selectLesson(state.quests[idx - 1].id);
+    if (idx > 0) selectLesson(state.quests[idx - 1].id, { animate: true });
   };
   el.nextBtn.onclick = () => {
     const idx = state.quests.findIndex((q) => q.id === state.activeQuestId);
-    if (idx < state.quests.length - 1) selectLesson(state.quests[idx + 1].id);
+    if (idx < state.quests.length - 1) selectLesson(state.quests[idx + 1].id, { animate: true });
   };
   el.nextLessonCta.onclick = () => {
     const idx = state.quests.findIndex((q) => q.id === state.activeQuestId);
-    if (idx < state.quests.length - 1) selectLesson(state.quests[idx + 1].id);
+    if (idx < state.quests.length - 1) selectLesson(state.quests[idx + 1].id, { animate: true });
   };
 }
 
@@ -1143,7 +1214,7 @@ async function init() {
 
   const firstTodo = state.quests.find((q) => !state.completedQuests.has(q.id)) || state.quests[0];
   if (firstTodo) {
-    selectLesson(firstTodo.id, { autoSpeak: false });
+    selectLesson(firstTodo.id, { animate: false });
   }
 
   renderDocketGrid();
@@ -1152,7 +1223,7 @@ async function init() {
   if (state.completedQuests.size === 0) {
     switchTab("docket");
   } else {
-    switchTab("arena");
+    switchTab("arena", { animateArena: false });
   }
 }
 

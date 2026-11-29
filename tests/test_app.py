@@ -178,7 +178,7 @@ class FocusPyTestSuite(unittest.TestCase):
 
         # Ensure zero deprecated Gemini models, legacy endpoints, or em/en dashes exist
         for root, _, files in os.walk(PROJECT_ROOT):
-            if any(skip in root for skip in ("tests", ".venv", "kokoro-en-v0_19", ".voice_cache")):
+            if any(skip in root for skip in ("tests", ".venv", "kokoro-en-v0_19", ".voice_cache", ".sfx_cache", ".git")):
                 continue
             for fn in files:
                 if fn.endswith((".py", ".js", ".html", ".css", ".md", ".swift")):
@@ -188,6 +188,29 @@ class FocusPyTestSuite(unittest.TestCase):
                         self.assertNotIn(forbidden, src, f"Deprecated '{forbidden}' found in {fn}")
                     for dash in ("\u2014", "\u2013", "&mdash;", "&ndash;"):
                         self.assertNotIn(dash, src, f"Forbidden dash {dash!r} found in {fn}")
+
+    def test_retro_sfx_and_bgm_endpoints(self):
+        from retro_audio import build_sfx_bank
+
+        sfx_dir = os.path.join(PROJECT_ROOT, ".sfx_cache")
+        bank = build_sfx_bank(sfx_dir)
+        expected = {
+            "blip_max", "blip_rival", "blip_mei", "blip_pip",
+            "type_tick", "target_lock", "gavel_slam", "cash_chaching",
+            "alert_nudge", "groove_80s",
+        }
+        self.assertTrue(expected.issubset(set(bank.keys())))
+        for key in expected:
+            self.assertTrue(os.path.isfile(bank[key]))
+            self.assertGreater(os.path.getsize(bank[key]), 1000)
+
+        status, _, payload = handle_api_request("POST", "/api/sfx", {"sound": "gavel_slam", "dry_run": True})
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(payload.decode("utf-8"))["ok"])
+
+        status, _, payload = handle_api_request("POST", "/api/bgm", {"enabled": False, "dry_run": True})
+        self.assertEqual(status, 200)
+        self.assertFalse(json.loads(payload.decode("utf-8"))["enabled"])
 
     def test_kokoro_zero_oov_across_entire_game(self):
         import re

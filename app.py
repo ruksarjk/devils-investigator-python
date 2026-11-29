@@ -2,6 +2,7 @@
 FocusPy Tutor: Local Web Server & REST API.
 Zero external dependencies required (uses Python's standard library + macOS speech fallback).
 """
+import atexit
 import base64
 import csv
 import hashlib
@@ -14,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.request
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,11 +25,109 @@ from code_monitor import analyze_live_code, query_gemini_coach
 from code_runner import execute_code
 from curriculum import get_curriculum_payload
 from kokoro_helper import build_enriched_lexicon, normalize_for_kokoro
+from retro_audio import build_sfx_bank
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DATASETS_DIR = os.path.join(BASE_DIR, "datasets")
 PROGRESS_PATH = os.path.join(BASE_DIR, "user_progress.json")
+SFX_CACHE_DIR = os.path.join(BASE_DIR, ".sfx_cache")
+
+
+class _RetroAudioEngine:
+    """Zero-latency macOS CoreAudio (`afplay`) player for Ace Attorney blips, SFX & 80s Groove."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._paths = {}
+        self._last_blip_ts = 0.0
+        self._bgm_enabled = False
+        self._bgm_proc = None
+        self._bgm_gen = 0
+
+    def ensure_bank(self) -> dict:
+        if not self._paths:
+            with self._lock:
+                if not self._paths:
+                    self._paths = build_sfx_bank(SFX_CACHE_DIR)
+        return self._paths
+
+    def play_sfx(self, sound: str, volume: float = 0.85, dry_run: bool = False) -> bool:
+        bank = self.ensure_bank()
+        wav_path = bank.get(sound)
+        if not wav_path or not os.path.isfile(wav_path):
+            return False
+        if dry_run:
+            return True
+        afplay_bin = shutil.which("afplay") or "/usr/bin/afplay"
+        if not os.path.exists(afplay_bin):
+            return False
+
+        now = time.monotonic()
+        if sound.startswith("blip_") or sound == "type_tick":
+            if now - self._last_blip_ts < 0.058:
+                return True
+            self._last_blip_ts = now
+
+        vol_str = f"{max(0.05, min(1.5, float(volume))):.2f}"
+        try:
+            subprocess.Popen(
+                [afplay_bin, "-v", vol_str, wav_path],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return True
+        except Exception:
+            return False
+
+    def set_bgm(self, enabled: bool, dry_run: bool = False) -> dict:
+        bank = self.ensure_bank()
+        wav_path = bank.get("groove_80s")
+        with self._lock:
+            self._bgm_gen += 1
+            my_gen = self._bgm_gen
+            self._bgm_enabled = bool(enabled)
+            if self._bgm_proc is not None and self._bgm_proc.poll() is None:
+                try:
+                    self._bgm_proc.terminate()
+                except Exception:
+                    pass
+                self._bgm_proc = None
+
+            if not enabled or dry_run or not wav_path:
+                return {"ok": True, "enabled": bool(enabled)}
+
+            afplay_bin = shutil.which("afplay") or "/usr/bin/afplay"
+            if not os.path.exists(afplay_bin):
+                return {"ok": False, "enabled": False}
+
+            def _loop():
+                while True:
+                    with self._lock:
+                        if not self._bgm_enabled or self._bgm_gen != my_gen:
+                            break
+                        try:
+                            proc = subprocess.Popen(
+                                [afplay_bin, "-v", "0.42", wav_path],
+                                stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL,
+                            )
+                            self._bgm_proc = proc
+                        except Exception:
+                            break
+                    proc.wait()
+                    if proc.returncode in (-15, -9):
+                        break
+
+            threading.Thread(target=_loop, daemon=True).start()
+            return {"ok": True, "enabled": True}
+
+    def stop_all(self):
+        self.set_bgm(False)
+
+
+_RETRO_AUDIO = _RetroAudioEngine()
+atexit.register(_RETRO_AUDIO.stop_all)
 
 _TTS_CACHE = {}
 _SPEECH_LOCK = threading.Lock()
@@ -540,8 +640,19 @@ def handle_api_request(method: str, path: str, body: dict = None) -> tuple:
         )
         return 200, "application/json", json.dumps(res).encode("utf-8")
 
+    if method == "POST" and path == "/api/sfx":
+        sound = (body.get("sound") or "").strip()
+        vol = float(body.get("volume", 0.85))
+        ok = _RETRO_AUDIO.play_sfx(sound, volume=vol, dry_run=bool(body.get("dry_run", False)))
+        return 200, "application/json", json.dumps({"ok": ok, "sound": sound}).encode("utf-8")
+
+    if method == "POST" and path == "/api/bgm":
+        res = _RETRO_AUDIO.set_bgm(bool(body.get("enabled", False)), dry_run=bool(body.get("dry_run", False)))
+        return 200, "application/json", json.dumps(res).encode("utf-8")
+
     if method == "POST" and path == "/api/tts/stop":
         stop_active_speech()
+        _RETRO_AUDIO.set_bgm(False, dry_run=True)
         return 200, "application/json", json.dumps({"ok": True}).encode("utf-8")
 
     if method == "POST" and path == "/api/tts/speak":
@@ -601,8 +712,10 @@ def handle_api_request(method: str, path: str, body: dict = None) -> tuple:
 
 class FocusPyHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
-        # Keep console logs concise
-        sys.stderr.write(f"[FocusPy] {self.address_string()} - {fmt % args}\n")
+        msg = fmt % args
+        if "/api/sfx" in msg or "/sfx/" in msg:
+            return
+        sys.stderr.write(f"[FocusPy] {self.address_string()} - {msg}\n")
 
     def _send(self, status: int, content_type: str, payload: bytes):
         try:
@@ -628,6 +741,18 @@ class FocusPyHandler(BaseHTTPRequestHandler):
                 b'</svg>'
             )
             self._send(200, "image/svg+xml", svg)
+            return
+
+        if path.startswith("/sfx/"):
+            sfx_name = os.path.basename(path)
+            bank = _RETRO_AUDIO.ensure_bank()
+            key = sfx_name[:-4] if sfx_name.endswith(".wav") else sfx_name
+            wav_file = bank.get(key)
+            if wav_file and os.path.isfile(wav_file):
+                with open(wav_file, "rb") as wf:
+                    self._send(200, "audio/wav", wf.read())
+                return
+            self._send(404, "text/plain", b"Not Found")
             return
 
         if path.startswith("/api/"):
@@ -700,12 +825,13 @@ def run_server(port: int = 8765):
             continue
     if server is None:
         raise RuntimeError(f"Could not bind FocusPy server on ports {port}..{port + 9}")
-    threading.Thread(target=_prewarm_voices, daemon=True).start()
-    print(f"\n✨ FocusPy AI Voice Tutor running at http://127.0.0.1:{port}\n", flush=True)
+    threading.Thread(target=_RETRO_AUDIO.ensure_bank, daemon=True).start()
+    print(f"\n✨ Devil's Investigator Retro Audio Server running at http://127.0.0.1:{port}\n", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nShutting down FocusPy server.")
+        _RETRO_AUDIO.stop_all()
+        print("\nShutting down server.")
         server.server_close()
 
 

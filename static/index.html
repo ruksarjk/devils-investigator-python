@@ -20,6 +20,8 @@
     </div>
 
     <div class="hud-stats">
+      <button id="sfx-toggle-btn" class="audio-pill on" type="button" title="Toggle Ace Attorney Blips &amp; Courtroom SFX">🔊 SFX: ON</button>
+      <button id="bgm-toggle-btn" class="audio-pill" type="button" title="Toggle Smooth 1980s Synth Groove">🎹 80s Groove: OFF</button>
       <span class="cash-pill" id="cash-pill" title="Spendable Bonus Cash for Penthouse Upgrades">💵 Cash: $0</span>
       <span class="clues-pill" id="clues-pill">0 / 12 Cases Won</span>
       <div class="lesson-nav hidden" id="mission-nav">
@@ -44,15 +46,15 @@
             </p>
           </div>
           <div class="opening-actions">
-            <button id="narrate-story-btn" class="secondary-btn" type="button">🔊 Play Opening Banter</button>
+            <button id="narrate-story-btn" class="secondary-btn" type="button">💬 Play Intro Banter</button>
             <button id="start-game-top-btn" class="gold-cta-btn" type="button">⚖️ Enter Case #1 →</button>
           </div>
         </div>
 
-        <!-- 4-Character Retro Cast Strip (100% Word-for-Word Matched to Audio) -->
+        <!-- 4-Character Retro Cast Strip -->
         <div class="cast-grid">
           <article class="cast-card hero-card" id="panel-max">
-            <button class="panel-voice-btn" data-char="max" type="button">🔊 Voice</button>
+            <button class="panel-voice-btn" data-char="max" type="button">💬 Quip</button>
             <div class="cast-top">
               <img src="/img/max.png" alt="Max Sterling" class="cast-portrait hero-ring" />
               <div>
@@ -66,7 +68,7 @@
           </article>
 
           <article class="cast-card" id="panel-mei">
-            <button class="panel-voice-btn" data-char="mei" type="button">🔊 Voice</button>
+            <button class="panel-voice-btn" data-char="mei" type="button">💬 Quip</button>
             <div class="cast-top">
               <img src="/img/mei.png" alt="Chief Mei Lin" class="cast-portrait" />
               <div>
@@ -80,7 +82,7 @@
           </article>
 
           <article class="cast-card rival-card" id="panel-vance">
-            <button class="panel-voice-btn" data-char="vance" type="button">🔊 Voice</button>
+            <button class="panel-voice-btn" data-char="vance" type="button">💬 Quip</button>
             <div class="cast-top">
               <img src="/img/vance.png" alt="Marcus Vance" class="cast-portrait rival-ring" />
               <div>
@@ -94,7 +96,7 @@
           </article>
 
           <article class="cast-card pip-card" id="panel-pip">
-            <button class="panel-voice-btn" data-char="pip" type="button">🔊 Voice</button>
+            <button class="panel-voice-btn" data-char="pip" type="button">💬 Quip</button>
             <div class="cast-top">
               <img src="/img/pip.png" alt="Pip AI Co-Counsel" class="cast-portrait pip-ring" />
               <div>
@@ -198,11 +200,11 @@
             <img src="/img/pip.png" alt="Pip" class="pip-mini-avatar" />
             <span class="voice-orb" id="voice-orb"></span>
             <p class="coach-text" id="coach-text">
-              Click <strong>Hear Banter &amp; Skill</strong> to hear the face-off, or type your moves below!
+              Pip watches your syntax live and plays a gentle chime if any typo sneaks in!
             </p>
           </div>
           <div class="voice-actions">
-            <button id="speak-btn" class="speak-btn" type="button">🔊 Hear Banter &amp; Skill</button>
+            <button id="speak-btn" class="speak-btn" type="button">💬 Replay Banter</button>
             <button id="hint-btn" class="secondary-btn" type="button">💡 Hint</button>
           </div>
         </div>
