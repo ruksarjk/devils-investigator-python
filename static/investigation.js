@@ -60,6 +60,13 @@ function renderRunDetails(data) {
         + " · expected " + check.expected + " · printed " + (check.actual || "(nothing)"));
     }
   }
+  if (data.scenario_checks?.length) {
+    addText(panel, "Check your function on two samples", "strong");
+    for (const check of data.scenario_checks) {
+      addText(panel, (check.passed ? "✓ " : "Try again: ") + check.label + " · inputs "
+        + JSON.stringify(check.args) + " · expected " + check.expected + " · returned " + check.actual);
+    }
+  }
   const trace = data.inbox_trace;
   if (!trace?.length) return;
   addText(panel, "Inside your loop", "strong");
@@ -111,6 +118,16 @@ function renderDecision(panel, id) {
       addChoice(note, "Garage registration", () => { feedback.textContent = "Registration identifies the owner. Which record tracks payments?"; });
       addChoice(note, "Treasury wire log", () => fileFinding("wire"));
     }
+  } else if (id === "desk-cut") {
+    if (state.findings.has("motor-review")) {
+      addText(note, "Trading note filed. Review Flex claim frequency, severity and exposure before the next price test.");
+    } else {
+      addText(note, "Mei asks what to take to the trading meeting. Flex has ten claims in 100 policy-years. What should the team do next?", "strong");
+      addChoice(note, "Raise every price using the average of the three percentages", () => {
+        feedback.textContent = "The covers have different volumes. Pool the premium and claims, then inspect the segment behind the result.";
+      });
+      addChoice(note, "Check what drove Flex claims and how much experience supports the result", () => fileFinding("motor-review"));
+    }
   } else if (id === "ai-3") {
     if (state.findings.has("hold")) {
       addText(note, "4:59 PM • Mei signs the hold", "strong");
@@ -134,7 +151,7 @@ function renderDecision(panel, id) {
 function renderCaseDecision() {
   const panel = document.getElementById("case-decision");
   panel.replaceChildren();
-  if (["py-2", "pd-3", "ai-3"].includes(state.activeQuestId)) renderDecision(panel, state.activeQuestId);
+  if (["py-2", "pd-3", "ai-3", "desk-cut"].includes(state.activeQuestId)) renderDecision(panel, state.activeQuestId);
 }
 
 function renderEvidenceBoard() {
@@ -142,7 +159,7 @@ function renderEvidenceBoard() {
   const decisions = document.getElementById("board-decisions");
   entries.replaceChildren();
   decisions.replaceChildren();
-  document.getElementById("board-count").textContent = state.completedQuests.size + " / 12 cases";
+  document.getElementById("board-count").textContent = state.completedQuests.size + " / " + state.quests.length + " cases";
   if (!state.completedQuests.size) addText(entries, "Run the first claim check to file your first clue.", "li");
   for (const quest of state.quests) {
     if (!state.completedQuests.has(quest.id)) continue;
@@ -151,5 +168,5 @@ function renderEvidenceBoard() {
     addText(row, quest.clue_unlocked.replace(/^Alibi Shattered! /, ""));
     entries.append(row);
   }
-  for (const id of ["py-2", "pd-3", "ai-3"]) renderDecision(decisions, id);
+  for (const id of ["py-2", "pd-3", "ai-3", "desk-cut"]) renderDecision(decisions, id);
 }

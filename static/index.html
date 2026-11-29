@@ -23,7 +23,7 @@
       <button id="voice-toggle-btn" class="audio-pill on" type="button" title="Toggle Single AI Narrator Voice &amp; Sound">🔊 Voice: ON</button>
       <button id="bgm-toggle-btn" class="audio-pill" type="button" title="Toggle Smooth 1980s Synth Groove">🎹 80s Groove: OFF</button>
       <span class="cash-pill" id="cash-pill" title="Spendable Bonus Cash for Penthouse Upgrades">💵 Cash: $0</span>
-      <span class="clues-pill" id="clues-pill">0 / 12 Cases Won</span>
+      <span class="clues-pill" id="clues-pill">Cases won</span>
       <div class="lesson-nav hidden" id="mission-nav">
         <button id="prev-btn" class="nav-arrow" type="button" title="Previous case">←</button>
         <select id="lesson-select" class="lesson-select" aria-label="Choose case"></select>
@@ -47,6 +47,7 @@
           </div>
           <div class="opening-actions">
             <button id="start-game-top-btn" class="gold-cta-btn" type="button">Investigate your first claim →</button>
+            <button id="start-pricing-btn" class="secondary-btn" type="button">Visit the motor pricing desk →</button>
             <button id="narrate-story-btn" class="speak-btn" type="button">🔊 Read Briefing</button>
           </div>
         </div>
@@ -60,7 +61,7 @@
       <!-- Interactive 12-Case City Docket Board -->
       <div class="docket-board-header">
         <h2 class="docket-section-title">Case docket</h2>
-        <span class="docket-hint">Four acts • Twelve investigations</span>
+        <span class="docket-hint">Five acts • Sixteen cases</span>
       </div>
       <div id="docket-grid" class="docket-tracks"></div>
     </div>
@@ -85,7 +86,7 @@
         </div>
         <div class="hp-meter-wrap">
           <div class="hp-meter-top">
-            <span class="hp-title">OPPONENT CREDIBILITY</span>
+            <span class="hp-title" id="meter-title">OPPONENT CREDIBILITY</span>
             <span class="hp-numbers" id="hp-numbers">100 / 100 HP</span>
           </div>
           <div class="hp-bar-track">

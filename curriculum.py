@@ -7,11 +7,14 @@ and lets your Python code blast the fraudster's Credibility HP to zero for big b
 that upgrades your 1980s Penthouse Office!
 """
 
+from pricing_cases import PRICING_CASES
+
 TRACKS = [
     {"id": "stage-1", "title": "Act 1: Inbox & Silo Takedowns", "subtitle": "Strings, Loops, Dicts & Sets", "color": "#38bdf8", "icon": "1"},
     {"id": "stage-2", "title": "Act 2: Actuarial Numbers Racket", "subtitle": "NumPy Markups & Midnight Masks", "color": "#f59e0b", "icon": "2"},
     {"id": "stage-3", "title": "Act 3: The Shell-Shop Conspiracy", "subtitle": "Pandas Joins, Leakage & Charts", "color": "#34d399", "icon": "3"},
     {"id": "stage-4", "title": "Act 4: Automated Shark Defense", "subtitle": "ML Pricing, Triage & GenAI", "color": "#f472b6", "icon": "4"},
+    {"id": "pricing-desk", "title": "Act 5: The Motor Pricing Desk", "subtitle": "Quotes, Risk Cost & Portfolio Review", "color": "#22d3ee", "icon": "5"},
 ]
 
 PENTHOUSE_UPGRADES = [
@@ -420,9 +423,9 @@ QUESTS = [
             "Dividing two NumPy arrays (billed / benchmark) calculates every claim's markup ratio at once without a loop, and np.mean() computes the average."
         ),
         "example_code": (
-            "# Weapon Demo: Compute Loss Ratios across 3 rating territories at once\n"
-            "loss_ratios = incurred_losses / earned_premium\n"
-            "print(np.mean(loss_ratios))"
+            "# Pool claims and premium across three territories for the portfolio loss ratio\n"
+            "portfolio_ratio = incurred_losses.sum() / earned_premium.sum()\n"
+            "print(portfolio_ratio)"
         ),
         "story_beat": (
             "Compare 5 Harbor Auto Body payouts against Actuarial's severity benchmarks to expose Vinny's exact multiplier script."
@@ -1071,7 +1074,6 @@ QUESTS = [
     },
 ]
 
-QUEST_MAP = {q["id"]: q for q in QUESTS}
 
 LIVE_DEMOS = {
     "py-1": {
@@ -1129,16 +1131,15 @@ LIVE_DEMOS = {
     },
     "np-1": {
         "demo_narration": (
-            "Watch me do an example first! I divide incurred_losses by earned_premium across three "
-            "territories at once with NumPy arrays, then print np.mean()."
+            "Add the losses across territories, then divide by total earned premium to get the portfolio loss ratio."
         ),
         "demo_code": (
             "import numpy as np\n\n"
-            "# PIP'S LIVE EXAMPLE: Compute average Loss Ratio across 3 territories\n"
+            "# PIP'S LIVE EXAMPLE: Compute the portfolio loss ratio across three territories\n"
             "earned_premium  = np.array([1000, 2000, 4000])\n"
-            "incurred_losses = np.array([600, 1200, 2400])\n\n"
-            "loss_ratios = incurred_losses / earned_premium\n"
-            "print(np.mean(loss_ratios))\n"
+            "incurred_losses = np.array([800, 1400, 2000])\n\n"
+            "portfolio_ratio = incurred_losses.sum() / earned_premium.sum()\n"
+            "print(portfolio_ratio)\n"
         ),
     },
     "np-2": {
@@ -1256,6 +1257,10 @@ for _q in QUESTS:
     _q["demo_code"] = _demo.get("demo_code", _q.get("example_code", ""))
 
 
+QUESTS.extend(PRICING_CASES)
+QUEST_MAP = {q["id"]: q for q in QUESTS}
+
+
 def get_curriculum_payload():
     safe_quests = []
     for q in QUESTS:
@@ -1293,7 +1298,7 @@ def get_curriculum_payload():
             "dataset": q["dataset"],
             "dataset_columns": q["dataset_columns"],
             "substeps": [{"label": s["label"]} for s in q["substeps"]],
-            "checks_on_run": bool(q["validation"].get("subject_examples")),
+            "checks_on_run": bool(q["validation"].get("subject_examples") or q["validation"].get("examples")),
             "hints": q["hints"],
             "solution": q["solution"],
         })

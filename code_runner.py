@@ -5,6 +5,7 @@ if not installed system-wide, extracts DataFrame previews & interactive plots,
 and validates quest completion with warm spoken feedback!
 """
 import json
+import math
 import os
 import subprocess
 import sys
@@ -97,6 +98,7 @@ _tables = _tables[-2:]
 _validation_passed = True
 _validation_hint = None
 _subject_checks = []
+_scenario_checks = []
 
 # Replace only the starting subject, leaving the learner's search and output intact.
 if _runtime_error is None and "subject_examples" in _spec:
@@ -120,6 +122,23 @@ if _runtime_error is None and "subject_examples" in _spec:
     _validation_passed = all(check["passed"] for check in _subject_checks)
     if not _validation_passed:
         _validation_hint = "Check the results for the two new subjects. Try .lower() on the subject to turn its letters into lowercase before searching."
+
+if _runtime_error is None and _spec.get("examples"):
+    for label, args, expected in _spec["examples"]:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                actual = _ns[_spec["function"]](*args)
+            passed = actual is None if expected is None else (
+                actual is not None and not isinstance(actual, bool) and math.isclose(actual, expected, abs_tol=1e-8)
+            )
+            result = str(actual)
+        except Exception as exc:
+            passed, result = False, type(exc).__name__
+        _scenario_checks.append({"label": label, "args": args, "expected": str(expected),
+                                 "actual": result, "passed": passed})
+    _validation_passed = all(check["passed"] for check in _scenario_checks)
+    if not _validation_passed:
+        _validation_hint = "Compare your function's return value with the expected result for each sample."
 
 if _runtime_error is None and _spec:
     # 1. Exact variable checks
@@ -178,6 +197,7 @@ print("\n__FOCUSPY_META_START__")
 print(json.dumps({
     "runtime_error": _runtime_error,
     "subject_checks": _subject_checks,
+    "scenario_checks": _scenario_checks,
     "inbox_trace": _inbox_trace,
     "expected_print": str(_ns.get(_spec.get("print_variable"))),
     "tables": _tables,
@@ -297,6 +317,22 @@ def execute_code(code: str, quest_id: str = None) -> dict:
     if spec.get("subject_examples") and not meta.get("subject_checks"):
         val_passed = False
     val_hint = meta.get("validation_hint")
+    if spec.get("examples"):
+        val_passed = val_passed and bool(meta.get("scenario_checks"))
+        # The worksheet prints its headline figures last, one per line.
+        expected = spec["expected_output_lines"]
+        lines = user_stdout.strip().splitlines()[-len(expected):]
+        try:
+            report_matches = len(lines) == len(expected) and all(
+                math.isclose(float(value), float(target), abs_tol=1e-8)
+                for value, target in zip(lines, expected)
+            )
+        except ValueError:
+            report_matches = False
+        if val_passed and not report_matches:
+            val_passed = False
+            val_hint = "Your function passed both samples. Print the worksheet results in the order shown in the starter."
+
     if spec.get("print_variable") and val_passed and meta.get("expected_print") not in user_stdout.splitlines():
         val_passed = False
         val_hint = "Both tips reached the folder. Print siu_folder after the loop to show them together."
@@ -339,6 +375,7 @@ def execute_code(code: str, quest_id: str = None) -> dict:
         "tables": meta.get("tables", []),
         "plots": meta.get("plots", []),
         "subject_checks": meta.get("subject_checks", []),
+        "scenario_checks": meta.get("scenario_checks", []),
         "inbox_trace": meta.get("inbox_trace", []),
         "xp_earned": quest["xp"] if (quest and val_passed) else 0,
     }

@@ -614,7 +614,13 @@ function renderCredibilityAndTargets(quest, completedArr = [], caseShattered = f
 
   const pct = Math.max(0, Math.round((remainingHp / maxHp) * 100));
   el.hpBarFill.style.width = `${pct}%`;
-  el.hpNumbers.textContent = caseShattered ? `0 / ${maxHp} HP (SHATTERED!)` : `${remainingHp} / ${maxHp} HP`;
+  if (quest.track_id === "pricing-desk") {
+    const remaining = caseShattered ? 0 : targets.length - completedArr.filter(Boolean).length;
+    el.hpBarFill.style.width = (100 * remaining / targets.length) + "%";
+    el.hpNumbers.textContent = remaining + " / " + targets.length;
+  } else {
+    el.hpNumbers.textContent = caseShattered ? `0 / ${maxHp} HP (SHATTERED!)` : `${remainingHp} / ${maxHp} HP`;
+  }
 
   el.evidenceTargets.innerHTML = targets
     .map((t, idx) => {
@@ -811,6 +817,7 @@ function selectLesson(questId, { animate = true } = {}) {
   el.bountyStake.textContent = `+$${Number(quest.bounty || 0).toLocaleString()} FEE`;
   el.lessonTitle.textContent = "Case notes";
 
+  document.getElementById("meter-title").textContent = quest.track_id === "pricing-desk" ? "Briefing checks remaining" : "Opponent credibility";
   el.rivalName.textContent = quest.rival_name || "Opposing Witness";
   el.rivalTitle.textContent = quest.rival_title || "Suspect";
   el.rivalImg.src = RIVAL_PORTRAITS[quest.rival_key] || "/img/vance.png";
@@ -991,7 +998,7 @@ async function runCode() {
     }
     renderRunDetails(data);
     if (quest.checks_on_run) {
-      const checked = (data.subject_checks || []).map(example => example.passed);
+      const checked = [...(data.subject_checks || []), ...(data.scenario_checks || [])].map(example => example.passed);
       renderSteps(quest, checked);
       renderCredibilityAndTargets(quest, checked);
     }
@@ -1023,7 +1030,7 @@ async function runCode() {
         renderSteps(quest, quest.substeps.map(() => true));
         renderCredibilityAndTargets(quest, quest.substeps.map(() => true), true);
 
-        el.damagePopup.textContent = `OBJECTION! -${quest.alibi_hp || 100} HP`;
+        el.damagePopup.textContent = quest.track_id === "pricing-desk" ? "Briefing filed" : `OBJECTION! -${quest.alibi_hp || 100} HP`;
         el.damagePopup.classList.remove("hidden");
         playSfx("gavel_slam", 0.9);
         setTimeout(() => playSfx("cash_chaching", 0.85), 360);
@@ -1157,6 +1164,13 @@ function bindEvents() {
 
   el.readTipBtn.onclick = () => {
     speakText(el.coachText.textContent, el.readTipBtn);
+  };
+
+  document.getElementById("start-pricing-btn").onclick = () => {
+    const cases = state.quests.filter(q => q.track_id === "pricing-desk");
+    const next = cases.find(q => !state.completedQuests.has(q.id)) || cases[0];
+    selectLesson(next.id, { animate: false });
+    switchTab("arena", { animateArena: true });
   };
 
   el.startGameTopBtn.onclick = () => {

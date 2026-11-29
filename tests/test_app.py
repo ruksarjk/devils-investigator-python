@@ -17,8 +17,8 @@ from kokoro_helper import build_enriched_lexicon, normalize_for_kokoro
 
 
 class FocusPyTestSuite(unittest.TestCase):
-    def test_all_12_quests_starter_vs_solution(self):
-        self.assertEqual(len(QUESTS), 12)
+    def test_all_quests_starter_vs_solution(self):
+        self.assertEqual(len(QUESTS), 16)
         for q in QUESTS:
             qid = q["id"]
             # Live AI demo example must exist and execute cleanly with real output
@@ -43,7 +43,7 @@ class FocusPyTestSuite(unittest.TestCase):
             # Solution code must pass 100% of substeps and quest validation
             sol_mon = analyze_live_code(q["solution"], cursor_line=1, quest_id=qid, trigger="pause")
             self.assertEqual(sol_mon["status"], "ok", f"Solution flagged issue on {qid}: {sol_mon}")
-            if q["validation"].get("subject_examples"):
+            if q["validation"].get("subject_examples") or q["validation"].get("examples"):
                 self.assertEqual(sol_mon["completed_substeps"], [])
             else:
                 self.assertEqual(len(sol_mon["completed_substeps"]), len(q["substeps"]))
@@ -57,6 +57,28 @@ class FocusPyTestSuite(unittest.TestCase):
                 f"Solution failed validation on {qid}: {sol_run}",
             )
             self.assertGreater(sol_run["xp_earned"], 0)
+
+    def test_pricing_reviews_reject_plausible_misreadings(self):
+        mistakes = {
+            "desk-quotes": ("len(set(quoted))", "len(quoted)"),
+            "desk-burn": ("return frequency * severity", "return 224"),
+            "desk-retail": ("(price - cost) * chance", "price - cost"),
+            "desk-cut": ("100 * sum(losses) / premium",
+                         "100 * sum(l / p for l, p in zip(losses, premiums)) / len(losses)"),
+        }
+        for case in QUESTS:
+            if case["id"] not in mistakes:
+                continue
+            with self.subTest(case=case["id"]):
+                solution = case["solution"]
+                starter = execute_code(case["starter_code"], case["id"])
+                self.assertTrue(starter["ok"])
+                self.assertFalse(starter["quest_passed"])
+                good = execute_code(solution, case["id"])
+                self.assertTrue(all(row["passed"] for row in good["scenario_checks"]))
+                wrong = execute_code(solution.replace(*mistakes[case["id"]]), case["id"])
+                self.assertFalse(wrong["quest_passed"])
+                self.assertTrue(any(not row["passed"] for row in wrong["scenario_checks"]))
 
     def test_keyword_checks_grade_behavior_and_show_each_subject(self):
         first = QUESTS[0]
@@ -167,8 +189,8 @@ class FocusPyTestSuite(unittest.TestCase):
         status, _, payload = handle_api_request("GET", "/api/curriculum")
         self.assertEqual(status, 200)
         data = json.loads(payload.decode("utf-8"))
-        self.assertEqual(len(data["tracks"]), 4)
-        self.assertEqual(len(data["quests"]), 12)
+        self.assertEqual(len(data["tracks"]), 5)
+        self.assertEqual(len(data["quests"]), 16)
         self.assertIn("claims_feed.csv", data["datasets"])
 
         pd3_sol = next(q["solution"] for q in QUESTS if q["id"] == "pd-3")
