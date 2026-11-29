@@ -20,7 +20,7 @@
     </div>
 
     <div class="hud-stats">
-      <button id="sfx-toggle-btn" class="audio-pill on" type="button" title="Toggle Ace Attorney Blips &amp; Courtroom SFX">🔊 SFX: ON</button>
+      <button id="voice-toggle-btn" class="audio-pill on" type="button" title="Toggle Single AI Narrator Voice &amp; Sound">🔊 Voice: ON</button>
       <button id="bgm-toggle-btn" class="audio-pill" type="button" title="Toggle Smooth 1980s Synth Groove">🎹 80s Groove: OFF</button>
       <span class="cash-pill" id="cash-pill" title="Spendable Bonus Cash for Penthouse Upgrades">💵 Cash: $0</span>
       <span class="clues-pill" id="clues-pill">0 / 12 Cases Won</span>
@@ -32,82 +32,23 @@
     </div>
   </header>
 
-  <!-- ==================== TAB 1: CASE DOCKET & OPENING BANTER ==================== -->
+  <!-- ==================== TAB 1: CASE DOCKET (SINGLE BRIEFING, ZERO DIALOGUE CLUTTER) ==================== -->
   <section class="docket-screen" id="docket-screen" aria-label="Case Docket">
     <div class="docket-container">
-      <!-- Retro 80s Sitcom / Courtroom Opening Cast Banner -->
-      <div class="opening-stage">
-        <div class="opening-header">
-          <div>
+      <div class="opening-stage hero-brief-stage">
+        <div class="hero-brief-row">
+          <img src="/img/max.png" alt="Max Sterling" class="hero-brief-portrait" />
+          <div class="hero-brief-copy">
             <span class="retro-kicker">HARBORSHIELD MUTUAL INSURANCE • 89% LOSS RATIO CRISIS</span>
             <h1 class="retro-main-title">MAX STERLING: FRAUD SHARK FOR HIRE</h1>
-            <p class="retro-subtitle">
-              Equip 12 Python, Data &amp; AI skills, shred bogus alibis to 0 Credibility HP, and spend your bonus checks decking out your 1980s Penthouse!
+            <p class="retro-subtitle" id="docket-brief-text">
+              HarborShield Mutual's Auto Loss Ratio hit 89%, with $1,420,000 in shady garage claims hiding across the data. Pick any case below: watch the live Python example run first, then write your two-step takedown and spend your bonus cash in the Penthouse.
             </p>
           </div>
           <div class="opening-actions">
-            <button id="narrate-story-btn" class="secondary-btn" type="button">💬 Play Intro Banter</button>
-            <button id="start-game-top-btn" class="gold-cta-btn" type="button">⚖️ Enter Case #1 →</button>
+            <button id="narrate-story-btn" class="speak-btn" type="button">🔊 Read Briefing</button>
+            <button id="start-game-top-btn" class="gold-cta-btn" type="button">⚖️ Continue Case →</button>
           </div>
-        </div>
-
-        <!-- 4-Character Retro Cast Strip -->
-        <div class="cast-grid">
-          <article class="cast-card hero-card" id="panel-max">
-            <div class="cast-top">
-              <img src="/img/max.png" alt="Max Sterling" class="cast-portrait hero-ring" />
-              <div class="cast-meta">
-                <strong class="cast-name">Max Sterling (You)</strong>
-                <span class="cast-role">Lead Fraud &amp; Pricing Shark</span>
-                <button class="panel-voice-btn" data-char="max" type="button">💬 Quip</button>
-              </div>
-            </div>
-            <div class="speech-balloon hero-balloon">
-              "I don't do charity, and I don't do Excel macros. HarborShield's Auto Loss Ratio hit 89%, which means $1,420,000 in bonus-worthy fraud is hiding in the data."
-            </div>
-          </article>
-
-          <article class="cast-card" id="panel-mei">
-            <div class="cast-top">
-              <img src="/img/mei.png" alt="Chief Mei Lin" class="cast-portrait" />
-              <div class="cast-meta">
-                <strong class="cast-name">Chief Mei Lin</strong>
-                <span class="cast-role">VP of Special Investigations</span>
-                <button class="panel-voice-btn" data-char="mei" type="button">💬 Quip</button>
-              </div>
-            </div>
-            <div class="speech-balloon">
-              "Welcome aboard, Sterling! Three shell garages are draining policyholder reserves across Claims, Procurement, and Finance. Crack every case and the bounty fees are yours!"
-            </div>
-          </article>
-
-          <article class="cast-card rival-card" id="panel-vance">
-            <div class="cast-top">
-              <img src="/img/vance.png" alt="Marcus Vance" class="cast-portrait rival-ring" />
-              <div class="cast-meta">
-                <strong class="cast-name">Marcus Vance &amp; Vinny</strong>
-                <span class="cast-role">Your Shady Opponents</span>
-                <button class="panel-voice-btn" data-char="vance" type="button">💬 Quip</button>
-              </div>
-            </div>
-            <div class="speech-balloon rival-balloon">
-              "Seriously, a hotshot coder in a teal blazer? Good luck digging through 400 unread FNOL emails and five separate systems before Friday's 5 PM wire release!"
-            </div>
-          </article>
-
-          <article class="cast-card pip-card" id="panel-pip">
-            <div class="cast-top">
-              <img src="/img/pip.png" alt="Pip AI Co-Counsel" class="cast-portrait pip-ring" />
-              <div class="cast-meta">
-                <strong class="cast-name">Pip</strong>
-                <span class="cast-role">Your AI Co-Counsel</span>
-                <button class="panel-voice-btn" data-char="pip" type="button">💬 Quip</button>
-              </div>
-            </div>
-            <div class="speech-balloon pip-balloon">
-              "Woof, let's roast them, Max! Before every showdown I will equip you with a new Python skill, and watch your code live so zero typos slow down your attack!"
-            </div>
-          </article>
         </div>
       </div>
 
@@ -120,18 +61,15 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 2: SHOWDOWN ARENA (DEVIL'S ATTORNEY BATTLE + CODE) ==================== -->
+  <!-- ==================== TAB 2: SHOWDOWN ARENA (CLEAN FACE-OFF + CODE) ==================== -->
   <main class="arena-screen hidden" id="mission-screen" aria-label="Showdown Arena">
-    <!-- Top Tactical Face-Off Strip: Max Sterling VS Rival + Credibility HP Bar -->
+    <!-- Top Tactical Face-Off Strip: Max Sterling VS Rival + Credibility HP Bar (Zero Dialogue Clutter) -->
     <section class="vs-banner" id="vs-banner">
       <div class="fighter-card hero-side" id="fighter-max">
         <img src="/img/max.png" alt="Max Sterling" class="fighter-avatar hero-ring" />
         <div class="fighter-dialogue">
-          <div class="fighter-meta">
-            <strong class="fighter-name">Max Sterling</strong>
-            <span class="fighter-tag">Swagger Lv.<span id="max-swagger-lvl">1</span></span>
-          </div>
-          <p class="quip-text" id="max-quip"></p>
+          <strong class="fighter-name">Max Sterling (You)</strong>
+          <span class="fighter-tag">Lead Fraud Shark • Swagger Lv.<span id="max-swagger-lvl">1</span></span>
         </div>
       </div>
 
@@ -155,11 +93,8 @@
 
       <div class="fighter-card rival-side" id="fighter-rival">
         <div class="fighter-dialogue right-align">
-          <div class="fighter-meta">
-            <strong class="fighter-name" id="rival-name">Vinny Russo</strong>
-            <span class="fighter-tag rival-tag" id="rival-title">Opposing Witness</span>
-          </div>
-          <p class="quip-text" id="rival-quip"></p>
+          <strong class="fighter-name" id="rival-name">Vinny Russo</strong>
+          <span class="fighter-tag rival-tag" id="rival-title">Opposing Witness</span>
         </div>
         <img id="rival-img" src="/img/vinny.png" alt="Opponent" class="fighter-avatar rival-ring" />
       </div>
@@ -169,7 +104,10 @@
     <div class="workspace">
       <!-- Left Column: Step 1 Equip Weapon (Concept) -> Step 2 Tactical Coding Moves -->
       <section class="card task-card" aria-label="Skill and Moves">
-        <h1 class="lesson-title" id="lesson-title">Loading...</h1>
+        <div class="lesson-title-row">
+          <h1 class="lesson-title" id="lesson-title">Loading...</h1>
+          <button id="speak-btn" class="speak-btn" type="button">🔊 Read Mission</button>
+        </div>
 
         <!-- STEP 1: EQUIP WEAPON / SKILL FIRST -->
         <div class="weapon-box" id="weapon-box">
@@ -194,17 +132,17 @@
           <div class="column-chips" id="column-chips"></div>
         </div>
 
-        <!-- Pip AI Co-Counsel Bar -->
+        <!-- Single-Voice AI Coach & Hint Bar -->
         <div class="voice-coach" id="voice-coach" data-state="idle">
           <div class="voice-status-row">
-            <img src="/img/pip.png" alt="Pip" class="pip-mini-avatar" />
+            <img src="/img/pip.png" alt="AI Coach" class="pip-mini-avatar" />
             <span class="voice-orb" id="voice-orb"></span>
             <p class="coach-text" id="coach-text">
-              Pip watches your syntax live and plays a gentle chime if any typo sneaks in!
+              Live syntax check is active. Click Read Mission anytime to hear the full instructions aloud.
             </p>
           </div>
           <div class="voice-actions">
-            <button id="speak-btn" class="speak-btn" type="button">💬 Replay Banter</button>
+            <button id="read-tip-btn" class="secondary-btn" type="button">🔊 Read Tip</button>
             <button id="hint-btn" class="secondary-btn" type="button">💡 Hint</button>
           </div>
         </div>
@@ -212,11 +150,11 @@
 
       <!-- Right Column: Python Attack Terminal & Verdict Evidence -->
       <section class="card editor-card" aria-label="Python Terminal">
-        <!-- 2-Turn Guided Flow Banner: Step 1 Watch Pip Do Example -> Step 2 Player's Turn -->
+        <!-- 2-Turn Guided Flow Banner: Step 1 Watch Live Example -> Step 2 Player's Turn -->
         <div class="turn-banner" id="turn-banner" data-phase="demo">
           <div class="turn-banner-info">
-            <span class="turn-badge" id="turn-badge">🤖 STEP 1: PIP'S EXAMPLE</span>
-            <span class="turn-text" id="turn-text">Watch Pip code &amp; run the first example live...</span>
+            <span class="turn-badge" id="turn-badge">🤖 STEP 1: LIVE EXAMPLE</span>
+            <span class="turn-text" id="turn-text">Watch the first example run live in the terminal...</span>
           </div>
           <button id="turn-action-btn" class="turn-action-btn" type="button">⏭️ Skip to My Turn →</button>
         </div>
@@ -281,7 +219,6 @@
         </div>
       </div>
 
-      <!-- Ego & Lifestyle Attribute Meters (Just like Vanity / Decadence / Materialism in Devil's Attorney!) -->
       <div class="ego-bars-grid">
         <div class="ego-stat-card">
           <div class="ego-stat-top"><span>😎 SWAGGER</span><strong id="stat-swagger">10</strong></div>

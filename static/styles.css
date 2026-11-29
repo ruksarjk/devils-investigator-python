@@ -222,18 +222,45 @@ body {
   border: 3px solid #f8fafc;
   box-shadow: 6px 6px 0 var(--ink);
   border-radius: 14px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  padding: 20px 22px;
 }
 
-.opening-header {
+.hero-brief-row {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.hero-brief-portrait {
+  width: 96px;
+  height: 96px;
+  border-radius: 14px;
+  object-fit: cover;
+  object-position: center top;
+  border: 3px solid var(--cyan);
+  box-shadow: 4px 4px 0 var(--ink);
+  flex-shrink: 0;
+  background: #0f172a;
+}
+
+.hero-brief-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 860px) {
+  .hero-brief-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.lesson-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .retro-kicker {

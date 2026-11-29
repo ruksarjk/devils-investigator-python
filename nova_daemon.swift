@@ -35,38 +35,18 @@ final class CharacterVoiceDaemon: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     private func setupProfiles() {
-        let siriMartha = findVoice(containing: "siri.natural", minQuality: 2)
-            ?? findVoice(containing: "siri", minQuality: 2)
-            ?? AVSpeechSynthesisVoice(language: "en-GB")
-
-        let gryphonMale = findVoice(containing: "gryphon-neural", minQuality: 2)
-            ?? findVoice(containing: "daniel")
-            ?? AVSpeechSynthesisVoice(language: "en-GB")
-
-        let danielMale = AVSpeechSynthesisVoice(identifier: "com.apple.voice.compact.en-GB.Daniel")
-            ?? findVoice(containing: "daniel")
-            ?? gryphonMale
-
         let samanthaUS = AVSpeechSynthesisVoice(identifier: "com.apple.voice.compact.en-US.Samantha")
             ?? findVoice(containing: "samantha")
             ?? AVSpeechSynthesisVoice(language: "en-US")
 
-        // 1. Chief Mei Lin: Sharp, warm, poised female Siri Neural voice
-        profiles["mei"] = VoiceProfile(voice: siriMartha, rate: 0.50, pitch: 1.00)
-
-        // 2. Narrator: Cinematic, dramatic male Gryphon Neural voice
-        profiles["narrator"] = VoiceProfile(voice: gryphonMale, rate: 0.49, pitch: 0.96)
-
-        // 3. Marcus Vance: Slick, low, smug corporate male voice
-        profiles["vance"] = VoiceProfile(voice: danielMale, rate: 0.47, pitch: 0.88)
-
-        // 4. Pip (AI Detective Corgi): Bright, cheerful, upbeat American partner voice
-        profiles["pip"] = VoiceProfile(voice: samanthaUS, rate: 0.52, pitch: 1.16)
-
-        for (key, prof) in profiles {
-            let vid = prof.voice?.identifier ?? "default"
-            FileHandle.standardError.write(Data("[CharacterVoice] \(key) -> \(vid)\n".utf8))
-        }
+        // Single consistent American English voice across the entire app
+        let unified = VoiceProfile(voice: samanthaUS, rate: 0.50, pitch: 1.00)
+        profiles["narrator"] = unified
+        profiles["pip"] = unified
+        profiles["max"] = unified
+        profiles["mei"] = unified
+        profiles["vance"] = unified
+        profiles["vinny"] = unified
     }
 
     private func finishActive() {

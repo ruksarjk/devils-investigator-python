@@ -7,7 +7,7 @@ derives regular English inflections, and normalizes numbers, currency, and code 
 import os
 import re
 
-LEXICON_VERSION_MARKER = "# focuspy-kokoro-espeak-ipa-v7"
+LEXICON_VERSION_MARKER = "# focuspy-kokoro-espeak-ipa-v9"
 
 MISAKI_TO_ESPEAK_TOKEN = {
     "A": "e ɪ",
@@ -24,6 +24,12 @@ CUSTOM_LEXICON_ENTRIES = {
     "a": "ə",
     "the": "ð ə",
     "you": "j ˌ u ː",
+    "into": "ˈ ɪ n t ˌ u ː",
+    "for": "f ˈ ɔ ɹ",
+    "inbox": "ˈ ɪ n b ˌ ɑ k s",
+    "inboxes": "ˈ ɪ n b ˌ ɑ k s ɪ z",
+    "route": "ɹ ˈ a ʊ t",
+    "routed": "ɹ ˈ a ʊ ɾ ɪ d",
     "ay": "ˈ e ɪ",
     "heh": "h ˈ ɛ",
     "woof": "w ˈ ʊ f",
@@ -38,7 +44,7 @@ CUSTOM_LEXICON_ENTRIES = {
     "py": "p ˈ a ɪ",
     "arg": "ˈ ɑ ː ɹ ɡ",
     "scikit": "s ˈ a ɪ k ɪ t",
-    "automator": "ˈ ɔ ː ɾ ə m ˌ e ɪ ɾ ɚ",
+    "automator": "ˈ ɔ ː ɾ ə m ˌ e ɪ ɾ ə ɹ",
     "multi": "m ˈ ʌ l t i",
     "un": "ˈ ʌ n",
 }
@@ -47,6 +53,10 @@ COMPOUND_SPLITS = [
     (r"\bNumPy\b", "numpy"),
     (r"\bHarborShield\b", "Harbor Shield"),
     (r"\bharborshield\b", "harbor shield"),
+    (r"\bunderwriting\b", "under writing"),
+    (r"\bUnderwriting\b", "Under writing"),
+    (r"\bsynthwave\b", "synth wave"),
+    (r"\bSynthwave\b", "Synth wave"),
     (r"\bBayview\b", "Bay view"),
     (r"\bbayview\b", "bay view"),
     (r"\bPier9\b", "Pier 9"),
@@ -111,15 +121,14 @@ _TENS = ("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eigh
 
 
 def misaki_to_espeak_ipa(phones: str) -> str:
-    """Convert Misaki US lexicon tokens into Kokoro v0.19 native eSpeak IPA tokens with vowel length."""
+    """Convert Misaki US lexicon tokens into Kokoro v0.19 native IPA tokens without distorting r-colored vowels."""
     clean = phones.replace("ᵊ", "ə").strip()
     mapped = [MISAKI_TO_ESPEAK_TOKEN.get(tok, tok) for tok in clean.split() if tok != "ʔ"]
     s = " ".join(mapped)
-    s = s.replace("ə ɹ", "ɚ").replace("ɜ ɹ", "ɝ")
-    # Restore eSpeak IPA length mark ː on tense vowels (iː, uː, ɝː, ɑːɹ, ɔːɹ)
-    s = re.sub(r"([ˈˌ]\s*(?:i|u|ɝ))\b", r"\1 ː", s)
-    s = re.sub(r"\b(i|u)\s+(?=[bdɡvðzʒmnŋlɹptkfθsʃ])", r"\1 ː ", s)
-    s = re.sub(r"([ˈˌ]\s*(?:ɑ|ɔ))\s+ɹ", r"\1 ː ɹ", s)
+    # Keep ɜ ɹ and ə ɹ intact (mapping ɜ ɹ -> ɝː caused Kokoro v0.19 to mispronounce 'first'/'turn')
+    # Add length mark ː only on stressed tense i and u (e.g., 'two' -> t ˈ u ː, 'shield' -> ʃ ˈ i ː l d)
+    s = re.sub(r"([ˈˌ]\s*(?:i|u))\b", r"\1 ː", s)
+    s = re.sub(r"([ˈˌ]\s*(?:i|u))\s+(?=[bdɡvðzʒmnŋlptkfθsʃ])", r"\1 ː ", s)
     s = re.sub(r"ː\s+ː", "ː", s)
     return re.sub(r"\s+", " ", s).strip()
 
@@ -194,7 +203,7 @@ def normalize_for_kokoro(text: str) -> str:
     s = s.replace("=", " equals ")
     s = s.replace("+", " plus ")
     s = s.replace("&", " and ")
-    s = re.sub(r"(?<=[A-Za-z0-9])\.(?=[A-Za-z])", " dot ", s)
+    s = re.sub(r"(?:(?<=[A-Za-z0-9])|(?<=[\s(])|^)\.(?=[A-Za-z_])", " dot ", s)
     s = re.sub(r"\s+/\s+", " divided by ", s)
     s = s.replace("/", " ")
     s = s.replace("-", " ")
@@ -260,7 +269,7 @@ def build_enriched_lexicon(model_dir: str) -> str:
     def _past_phones(phones: str) -> str:
         last_tok = phones.split()[-1] if phones.split() else ""
         if last_tok in ("t", "d", "ɾ"):
-            return phones + " ᵻ d"
+            return phones + " ɪ d"
         if last_tok in VOICELESS_ED_ENDINGS or phones.endswith("t ʃ"):
             return phones + " t"
         return phones + " d"

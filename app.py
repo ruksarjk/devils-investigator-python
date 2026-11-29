@@ -137,15 +137,16 @@ _SPEECH_GEN_ID = 0
 KOKORO_MODEL_DIR = os.path.join(BASE_DIR, "kokoro-en-v0_19")
 KOKORO_CACHE_DIR = os.path.join(BASE_DIR, ".voice_cache")
 
-# Open-Source Kokoro-82M (Apache 2.0) 100% American studio neural speakers:
-# 1 = af_bella (Mei), 3 = af_sarah (Pip), 5 = am_adam (Max Sterling / Narrator), 6 = am_michael (Vance / Vinny)
+# Single consistent American neural narrator voice across the entire game:
+# sid 0 = Kokoro flagship American studio voice ('af' blend)
+SINGLE_AMERICAN_VOICE = (0, 0.99)
 KOKORO_CHARACTER_PROFILES = {
-    "mei": (1, 1.00),
-    "pip": (3, 1.00),
-    "max": (5, 0.98),
-    "vance": (6, 0.96),
-    "vinny": (6, 1.02),
-    "narrator": (5, 0.98),
+    "narrator": SINGLE_AMERICAN_VOICE,
+    "pip": SINGLE_AMERICAN_VOICE,
+    "max": SINGLE_AMERICAN_VOICE,
+    "mei": SINGLE_AMERICAN_VOICE,
+    "vance": SINGLE_AMERICAN_VOICE,
+    "vinny": SINGLE_AMERICAN_VOICE,
 }
 
 
@@ -363,41 +364,42 @@ def stop_active_speech():
                     pass
 
 
+SINGLE_GEMINI_VOICE = ("Sulafat", "warm, clear, natural American coding narrator")
 GEMINI_CHARACTER_VOICES = {
-    "mei": ("Kore", "confident, poised, warm female detective director"),
-    "vance": ("Algenib", "slick, smug, smooth male corporate executive"),
-    "pip": ("Puck", "bright, cheerful, upbeat sidekick companion"),
-    "narrator": ("Sadaltager", "dramatic, cinematic noir mystery narrator"),
+    "narrator": SINGLE_GEMINI_VOICE,
+    "pip": SINGLE_GEMINI_VOICE,
+    "max": SINGLE_GEMINI_VOICE,
+    "mei": SINGLE_GEMINI_VOICE,
+    "vance": SINGLE_GEMINI_VOICE,
+    "vinny": SINGLE_GEMINI_VOICE,
 }
 
 
-def speak_aloud_macos(text: str, rate_multiplier: float = 1.0, character: str = "pip") -> dict:
-    """Speak with open-source Kokoro-82M neural character voices, falling back to system voices if needed."""
+def speak_aloud_macos(text: str, rate_multiplier: float = 1.0, character: str = "narrator") -> dict:
+    """Speak with one consistent American Kokoro-82M neural voice, falling back to US Samantha if needed."""
     global _ACTIVE_SPEECH_PROC, _SPEECH_GEN_ID
-    clean_text = (text or "").strip().lstrip("-")[:900]
+    clean_text = (text or "").strip().lstrip("-")[:1200]
     if not clean_text:
         return {"ok": True, "stopped": False}
 
     stop_active_speech()
     my_gen = _SPEECH_GEN_ID
 
-    if _KOKORO_TTS.speak(clean_text, character=character, gen_id=my_gen):
+    if _KOKORO_TTS.speak(clean_text, character="narrator", gen_id=my_gen):
         return {"ok": True, "stopped": _SPEECH_GEN_ID != my_gen}
 
-    if _VOICE_DAEMON.speak(clean_text, character=character):
+    if _VOICE_DAEMON.speak(clean_text, character="narrator"):
         return {"ok": True, "stopped": False}
 
     say_bin = shutil.which("say") or "/usr/bin/say"
     if not os.path.exists(say_bin):
         raise RuntimeError("macOS speech utility is not available.")
 
-    fallback_voices = {"mei": "Samantha", "vance": "Reed", "pip": "Flo", "narrator": "Evan"}
-    chosen = fallback_voices.get(character, "Samantha")
-    wpm = max(130, min(320, int(round(180 * float(rate_multiplier)))))
+    wpm = max(130, min(320, int(round(182 * float(rate_multiplier)))))
     stop_active_speech()
     with _SPEECH_LOCK:
         proc = subprocess.Popen(
-            [say_bin, "-v", chosen, "-r", str(wpm), clean_text],
+            [say_bin, "-v", "Samantha", "-r", str(wpm), clean_text],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -793,17 +795,26 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
 
+DOCKET_BRIEF_TEXT = (
+    "HarborShield Mutual's Auto Loss Ratio hit 89%, with $1,420,000 in shady garage claims hiding across the data. "
+    "Pick any case below: watch the live Python example run first, then write your two-step takedown and spend your bonus cash in the Penthouse."
+)
+
+
 def _prewarm_voices():
     if _KOKORO_TTS.ensure_loaded():
-        # Pre-cache Episode 0 character panels so Narrate Story and Voice buttons play in 0ms
-        warm_blocks = [
-            ("max", "I don't do charity, and I don't do Excel macros. HarborShield's Auto Loss Ratio hit 89%, which means $1,420,000 in bonus-worthy fraud is hiding in the data."),
-            ("mei", "Welcome aboard, Sterling! Three shell garages are draining policyholder reserves across Claims, Procurement, and Finance. Crack every case and the bounty fees are yours!"),
-            ("vance", "Seriously, a hotshot coder in a teal blazer? Good luck digging through 400 unread FNOL emails and five separate systems before Friday's 5 PM wire release!"),
-            ("pip", "Woof, let's roast them, Max! Before every showdown I will equip you with a new Python skill, and watch your code live so zero typos slow down your attack!"),
-        ]
-        for char_key, block in warm_blocks:
-            sid, spd = KOKORO_CHARACTER_PROFILES[char_key]
+        sid, spd = SINGLE_AMERICAN_VOICE
+        payload = get_curriculum_payload()
+        warm_blocks = [DOCKET_BRIEF_TEXT]
+        for q in payload.get("quests", [])[:2]:
+            warm_blocks.extend([
+                q.get("title", ""),
+                q.get("weapon_name", ""),
+                q.get("weapon_explain", ""),
+                q.get("story_beat", ""),
+                q.get("demo_narration", ""),
+            ])
+        for block in warm_blocks:
             for sent in re.split(r"(?<=[.!?])\s+", block):
                 if sent.strip():
                     try:
@@ -826,7 +837,8 @@ def run_server(port: int = 8765):
     if server is None:
         raise RuntimeError(f"Could not bind FocusPy server on ports {port}..{port + 9}")
     threading.Thread(target=_RETRO_AUDIO.ensure_bank, daemon=True).start()
-    print(f"\n✨ Devil's Investigator Retro Audio Server running at http://127.0.0.1:{port}\n", flush=True)
+    threading.Thread(target=_prewarm_voices, daemon=True).start()
+    print(f"\n✨ Devil's Investigator Single-Voice Server running at http://127.0.0.1:{port}\n", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

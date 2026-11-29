@@ -1,43 +1,10 @@
 /**
  * Devil's Investigator: Max Sterling's Python Showdown
- * Audio Feel: Ace Attorney / Undertale style character pitch blips, courtroom gavel &
- * cash-register SFX, and an optional smooth 1980s Devil's Attorney synth groove (zero robotic TTS).
+ * Streamlined Single-Voice Edition:
+ * - Zero cluttered multi-character speech balloons.
+ * - One natural American AI narrator voice reads any briefing, mission, or tip word-for-word.
+ * - Crisp courtroom SFX on target locks & verdicts + optional 1980s synth groove.
  */
-
-const PROLOGUE_TURNS = [
-  {
-    character: "max",
-    panelId: "panel-max",
-    balloonSelector: "#panel-max .speech-balloon",
-    wrapQuotes: true,
-    text:
-      "I don't do charity, and I don't do Excel macros. HarborShield's Auto Loss Ratio hit 89%, which means $1,420,000 in bonus-worthy fraud is hiding in the data.",
-  },
-  {
-    character: "mei",
-    panelId: "panel-mei",
-    balloonSelector: "#panel-mei .speech-balloon",
-    wrapQuotes: true,
-    text:
-      "Welcome aboard, Sterling! Three shell garages are draining policyholder reserves across Claims, Procurement, and Finance. Crack every case and the bounty fees are yours!",
-  },
-  {
-    character: "vance",
-    panelId: "panel-vance",
-    balloonSelector: "#panel-vance .speech-balloon",
-    wrapQuotes: true,
-    text:
-      "Seriously, a hotshot coder in a teal blazer? Good luck digging through 400 unread FNOL emails and five separate systems before Friday's 5 PM wire release!",
-  },
-  {
-    character: "pip",
-    panelId: "panel-pip",
-    balloonSelector: "#panel-pip .speech-balloon",
-    wrapQuotes: true,
-    text:
-      "Woof, let's roast them, Max! Before every showdown I will equip you with a new Python skill, and watch your code live so zero typos slow down your attack!",
-  },
-];
 
 const RIVAL_PORTRAITS = {
   vinny: "/img/vinny.png",
@@ -45,12 +12,10 @@ const RIVAL_PORTRAITS = {
   mei: "/img/mei.png",
 };
 
-const CHAR_BLIPS = {
-  max: "blip_max",
-  mei: "blip_mei",
-  vance: "blip_rival",
-  vinny: "blip_rival",
-  pip: "blip_pip",
+const DEFAULT_BTN_LABELS = {
+  "narrate-story-btn": "🔊 Read Briefing",
+  "speak-btn": "🔊 Read Mission",
+  "read-tip-btn": "🔊 Read Tip",
 };
 
 const state = {
@@ -65,14 +30,15 @@ const state = {
   activeTab: "docket",
   turnPhase: "player",
 
-  sfxEnabled: true,
+  voiceEnabled: true,
   bgmEnabled: false,
   audioCtx: null,
-  lastBlipAt: 0,
+  lastTickAt: 0,
 
-  isAnimatingBanter: false,
-  banterRunId: 0,
-  pendingRestores: [],
+  isSpeaking: false,
+  speechRunId: 0,
+  speechAbort: null,
+  activeSpeakBtnId: null,
 
   demoTimer: null,
   demoRunId: 0,
@@ -86,7 +52,7 @@ const el = {
   tabDocket: document.getElementById("tab-docket"),
   tabArena: document.getElementById("tab-arena"),
   tabPenthouse: document.getElementById("tab-penthouse"),
-  sfxToggleBtn: document.getElementById("sfx-toggle-btn"),
+  voiceToggleBtn: document.getElementById("voice-toggle-btn"),
   bgmToggleBtn: document.getElementById("bgm-toggle-btn"),
 
   docketScreen: document.getElementById("docket-screen"),
@@ -96,6 +62,7 @@ const el = {
 
   cashPill: document.getElementById("cash-pill"),
   cluesPill: document.getElementById("clues-pill"),
+  docketBriefText: document.getElementById("docket-brief-text"),
   narrateStoryBtn: document.getElementById("narrate-story-btn"),
   startGameTopBtn: document.getElementById("start-game-top-btn"),
   docketGrid: document.getElementById("docket-grid"),
@@ -107,10 +74,8 @@ const el = {
   fighterMax: document.getElementById("fighter-max"),
   fighterRival: document.getElementById("fighter-rival"),
   maxSwaggerLvl: document.getElementById("max-swagger-lvl"),
-  maxQuip: document.getElementById("max-quip"),
   rivalName: document.getElementById("rival-name"),
   rivalTitle: document.getElementById("rival-title"),
-  rivalQuip: document.getElementById("rival-quip"),
   rivalImg: document.getElementById("rival-img"),
 
   lessonKicker: document.getElementById("lesson-kicker"),
@@ -121,6 +86,7 @@ const el = {
   evidenceTargets: document.getElementById("evidence-targets"),
 
   lessonTitle: document.getElementById("lesson-title"),
+  speakBtn: document.getElementById("speak-btn"),
   weaponBox: document.getElementById("weapon-box"),
   weaponCategory: document.getElementById("weapon-category"),
   weaponTitle: document.getElementById("weapon-title"),
@@ -133,7 +99,7 @@ const el = {
 
   voiceCoach: document.getElementById("voice-coach"),
   coachText: document.getElementById("coach-text"),
-  speakBtn: document.getElementById("speak-btn"),
+  readTipBtn: document.getElementById("read-tip-btn"),
   hintBtn: document.getElementById("hint-btn"),
 
   editorLabel: document.getElementById("editor-label"),
@@ -184,7 +150,7 @@ function getCursorLine() {
   return el.codeEditor.value.slice(0, pos).split("\n").length;
 }
 
-// ---------------- RETRO ACE ATTORNEY AUDIO & SFX ENGINE ----------------
+// ---------------- SINGLE AI VOICE & COURTROOM SFX ENGINE ----------------
 
 function getAudioCtx() {
   if (!state.audioCtx) {
@@ -202,8 +168,7 @@ function playWebAudioFallback(sound) {
     const ctx = getAudioCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-
-    const tone = (freq, endFreq, dur, type = "triangle", gainPeak = 0.06, delay = 0) => {
+    const tone = (freq, endFreq, dur, type = "triangle", gainPeak = 0.05, delay = 0) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = type;
@@ -219,34 +184,30 @@ function playWebAudioFallback(sound) {
       osc.stop(now + delay + dur + 0.01);
     };
 
-    if (sound === "blip_max") tone(152, 162, 0.05, "triangle", 0.06);
-    else if (sound === "blip_rival") tone(242, 218, 0.048, "square", 0.035);
-    else if (sound === "blip_mei") tone(315, 330, 0.048, "triangle", 0.05);
-    else if (sound === "blip_pip") tone(466, 554, 0.045, "sine", 0.05);
-    else if (sound === "type_tick") tone(680, 500, 0.022, "triangle", 0.025);
+    if (sound === "type_tick") tone(680, 500, 0.02, "triangle", 0.02);
     else if (sound === "target_lock") {
-      tone(587.33, 620, 0.065, "sine", 0.06, 0);
-      tone(880, 932, 0.11, "triangle", 0.07, 0.08);
+      tone(587.33, 620, 0.065, "sine", 0.055, 0);
+      tone(880, 932, 0.11, "triangle", 0.065, 0.08);
     } else if (sound === "alert_nudge") {
-      tone(392, 392, 0.08, "triangle", 0.05, 0);
-      tone(329.63, 329.63, 0.12, "triangle", 0.045, 0.09);
+      tone(392, 392, 0.08, "triangle", 0.045, 0);
+      tone(329.63, 329.63, 0.12, "triangle", 0.04, 0.09);
     } else if (sound === "cash_chaching") {
-      tone(987.77, 987.77, 0.12, "sine", 0.07, 0);
-      tone(1318.51, 1318.51, 0.35, "sine", 0.08, 0.085);
+      tone(987.77, 987.77, 0.12, "sine", 0.065, 0);
+      tone(1318.51, 1318.51, 0.35, "sine", 0.075, 0.085);
     } else if (sound === "gavel_slam") {
       [261.63, 329.63, 392.0, 523.25].forEach((f, i) => {
-        tone(f, f, 0.42, "sawtooth", 0.035, 0.09 + i * 0.025);
+        tone(f, f, 0.4, "sawtooth", 0.03, 0.09 + i * 0.025);
       });
     }
   } catch (_) {}
 }
 
-function playSfx(sound, volume = 0.85) {
-  if (!state.sfxEnabled) return;
-  const now = performance.now();
-  if (sound.startsWith("blip_") || sound === "type_tick") {
-    if (now - state.lastBlipAt < 65) return;
-    state.lastBlipAt = now;
+function playSfx(sound, volume = 0.8) {
+  if (!state.voiceEnabled) return;
+  if (sound === "type_tick") {
+    const now = performance.now();
+    if (now - state.lastTickAt < 70) return;
+    state.lastTickAt = now;
   }
   playWebAudioFallback(sound);
   fetch("/api/sfx", {
@@ -267,133 +228,112 @@ function setGrooveEnabled(enabled) {
   }).catch(() => {});
 }
 
-// ---------------- ACE ATTORNEY TYPEWRITER BANTER ----------------
-
-function clearPanelHighlights() {
-  document.querySelectorAll(".speaking-panel").forEach((node) => {
-    node.classList.remove("speaking-panel");
+function restoreSpeakButtons() {
+  Object.entries(DEFAULT_BTN_LABELS).forEach(([id, label]) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = label;
   });
 }
 
-function stopBanter() {
-  state.banterRunId += 1;
-  state.isAnimatingBanter = false;
-  while (state.pendingRestores.length) {
-    const restoreFn = state.pendingRestores.pop();
+function stopSpeech() {
+  state.speechRunId += 1;
+  const wasSpeaking = state.isSpeaking;
+  state.isSpeaking = false;
+  state.activeSpeakBtnId = null;
+  if (state.speechAbort) {
     try {
-      restoreFn();
+      state.speechAbort.abort();
     } catch (_) {}
+    state.speechAbort = null;
   }
-  clearPanelHighlights();
-  el.speakBtn.textContent = "💬 Replay Banter";
-  el.narrateStoryBtn.textContent = "💬 Play Intro Banter";
+  restoreSpeakButtons();
   if (el.voiceCoach.dataset.state === "speaking") {
     el.voiceCoach.dataset.state = "idle";
   }
+  if (wasSpeaking) {
+    fetch("/api/tts/stop", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }).catch(() => {});
+  }
 }
 
-function animateTypewriter(targetEl, fullText, blipSound, myRunId, { wrapQuotes = false } = {}) {
-  return new Promise((resolve) => {
-    if (!targetEl) {
-      resolve();
-      return;
-    }
-    const finalDisplay = wrapQuotes ? `"${fullText}"` : fullText;
-    state.pendingRestores.push(() => {
-      targetEl.textContent = finalDisplay;
-    });
+async function speakText(rawText, triggerBtn = null, { force = false } = {}) {
+  const clean = String(rawText || "")
+    .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF✓]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!clean) return;
 
-    let idx = 0;
-    const step = 3;
-    const timer = setInterval(() => {
-      if (state.banterRunId !== myRunId) {
-        clearInterval(timer);
-        targetEl.textContent = finalDisplay;
-        resolve();
-        return;
-      }
-      idx = Math.min(fullText.length, idx + step);
-      const slice = fullText.slice(0, idx);
-      targetEl.textContent = wrapQuotes ? `"${slice}"` : slice;
-
-      const lastCh = slice[slice.length - 1] || "";
-      if (/[A-Za-z0-9]/.test(lastCh)) {
-        playSfx(blipSound, 0.75);
-      }
-
-      if (idx >= fullText.length) {
-        clearInterval(timer);
-        targetEl.textContent = finalDisplay;
-        setTimeout(resolve, 180);
-      }
-    }, 26);
-  });
-}
-
-async function playBanterTurns(turns) {
-  if (!turns || !turns.length) return;
-  stopBanter();
-
-  const myRunId = state.banterRunId;
-  state.isAnimatingBanter = true;
-  el.speakBtn.textContent = "⏭️ Skip";
-  el.narrateStoryBtn.textContent = "⏭️ Skip Intro";
-
-  for (const turn of turns) {
-    if (state.banterRunId !== myRunId) break;
-    clearPanelHighlights();
-    if (turn.panelId) {
-      const p = document.getElementById(turn.panelId);
-      if (p) p.classList.add("speaking-panel");
-    }
-    if (turn.character === "pip") {
-      el.voiceCoach.dataset.state = "speaking";
-    } else if (el.voiceCoach.dataset.state === "speaking") {
-      el.voiceCoach.dataset.state = "idle";
-    }
-
-    const target =
-      turn.targetEl ||
-      (turn.balloonSelector ? document.querySelector(turn.balloonSelector) : null);
-    const blip = CHAR_BLIPS[turn.character] || "blip_pip";
-    await animateTypewriter(target, turn.text, blip, myRunId, {
-      wrapQuotes: Boolean(turn.wrapQuotes),
-    });
+  if (triggerBtn && state.isSpeaking && state.activeSpeakBtnId === triggerBtn.id) {
+    stopSpeech();
+    return;
   }
 
-  if (state.banterRunId === myRunId) {
-    state.pendingRestores = [];
-    state.isAnimatingBanter = false;
-    clearPanelHighlights();
-    el.speakBtn.textContent = "💬 Replay Banter";
-    el.narrateStoryBtn.textContent = "💬 Play Intro Banter";
-    if (el.voiceCoach.dataset.state === "speaking") {
-      el.voiceCoach.dataset.state = "idle";
+  if (!force && !state.voiceEnabled) return;
+
+  if (force && !state.voiceEnabled) {
+    state.voiceEnabled = true;
+    el.voiceToggleBtn.textContent = "🔊 Voice: ON";
+    el.voiceToggleBtn.classList.add("on");
+  }
+
+  stopSpeech();
+  const myId = state.speechRunId;
+  const ctrl = new AbortController();
+  state.isSpeaking = true;
+  state.speechAbort = ctrl;
+  state.activeSpeakBtnId = triggerBtn ? triggerBtn.id : null;
+
+  if (triggerBtn) {
+    triggerBtn.textContent = "⏹️ Stop";
+  }
+  el.voiceCoach.dataset.state = "speaking";
+
+  try {
+    await fetch("/api/tts/speak", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        engine: "macos",
+        character: "narrator",
+        text: clean,
+        rate: 1.0,
+      }),
+      signal: ctrl.signal,
+    });
+  } catch (_) {
+    // Aborted on Stop or navigation
+  } finally {
+    if (state.speechRunId === myId) {
+      state.isSpeaking = false;
+      state.speechAbort = null;
+      state.activeSpeakBtnId = null;
+      restoreSpeakButtons();
+      if (el.voiceCoach.dataset.state === "speaking") {
+        el.voiceCoach.dataset.state = "idle";
+      }
     }
   }
 }
 
-function playArenaBanter(quest) {
-  const turns = [];
-  if (quest.max_quip) {
-    turns.push({
-      character: "max",
-      panelId: "fighter-max",
-      targetEl: el.maxQuip,
-      wrapQuotes: true,
-      text: quest.max_quip,
-    });
-  }
-  if (quest.rival_quip) {
-    turns.push({
-      character: quest.rival_key || "vance",
-      panelId: "fighter-rival",
-      targetEl: el.rivalQuip,
-      wrapQuotes: true,
-      text: quest.rival_quip,
-    });
-  }
-  playBanterTurns(turns);
+function buildVisibleMissionSpeech() {
+  const stepLines = Array.from(el.stepsList.querySelectorAll(".step-item")).map((li) =>
+    li.textContent.replace(/^\s*(?:✓|\d+)\s*/, "").trim()
+  );
+  const parts = [
+    el.lessonTitle.textContent,
+    el.weaponTitle.textContent,
+    el.weaponExplain.textContent,
+    el.storyBeat.textContent,
+    ...stepLines,
+  ];
+  return parts
+    .map((p) => String(p || "").replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .map((p) => (/[.!?]$/.test(p) ? p : `${p}.`))
+    .join(" ");
 }
 
 // ---------------- PROGRESS & STATS ----------------
@@ -450,7 +390,7 @@ function shouldAutoPlayDemo(quest) {
 // ---------------- TAB NAVIGATION ----------------
 
 function switchTab(tabName, { animateArena = false } = {}) {
-  stopBanter();
+  stopSpeech();
   cancelDemoAnimation();
   state.activeTab = tabName;
   el.tabDocket.classList.toggle("active", tabName === "docket");
@@ -470,9 +410,9 @@ function switchTab(tabName, { animateArena = false } = {}) {
     const q = getQuest();
     if (q) {
       if (shouldAutoPlayDemo(q)) {
-        startPipLiveDemo(q, { playTicks: animateArena });
+        startPipLiveDemo(q, { playAudio: animateArena });
       } else {
-        startPlayerTurn(q, { animateBanter: animateArena });
+        startPlayerTurn(q);
       }
     }
   }
@@ -485,6 +425,14 @@ function updateScoreboard() {
   el.cashPill.textContent = `💵 Cash: $${availableCash.toLocaleString()}`;
   el.cluesPill.textContent = `${state.completedQuests.size} / ${state.quests.length} Cases Won`;
   el.maxSwaggerLvl.textContent = Math.max(1, Math.floor(swagger / 10));
+
+  const nextTodo = state.quests.find((q) => !state.completedQuests.has(q.id)) || state.quests[0];
+  if (nextTodo) {
+    el.startGameTopBtn.textContent =
+      state.completedQuests.size > 0
+        ? `⚖️ Continue Case #${nextTodo.number} →`
+        : `⚖️ Enter Case #1 →`;
+  }
 }
 
 function renderDocketGrid() {
@@ -577,7 +525,7 @@ function renderPenthouse() {
       if (!uid) return;
       state.purchasedUpgrades.add(uid);
       persistProgress();
-      playSfx("cash_chaching", 0.95);
+      playSfx("cash_chaching", 0.9);
       renderPenthouse();
     };
   });
@@ -658,7 +606,7 @@ function renderColumns(quest) {
   });
 }
 
-async function runPipDemoCode(quest, myDemoId, playTicks) {
+async function runPipDemoCode(quest, myDemoId, playAudio) {
   el.runBtn.textContent = "🤖 Running Example...";
   try {
     const res = await fetch("/api/run", {
@@ -679,13 +627,13 @@ async function runPipDemoCode(quest, myDemoId, playTicks) {
 
     el.achievementCard.innerHTML = `
       <div class="achievement-top">
-        <span>🤖 Pip's Example Executed Cleanly!</span>
+        <span>🤖 Live Example Executed Cleanly!</span>
         <span class="achievement-bounty">Example #1 Complete</span>
       </div>
-      <p class="achievement-clue">See how Pip wrote and ran that example above? Click <strong>🎯 Got It! Start My Turn →</strong> to code yours!</p>
+      <p class="achievement-clue">Inspect the working code and output above, then click <strong>🎯 Got It! Start My Turn →</strong> to code yours.</p>
     `;
     el.achievementCard.classList.remove("hidden");
-    if (playTicks) playSfx("target_lock", 0.75);
+    if (playAudio && !state.isSpeaking) playSfx("target_lock", 0.7);
   } catch (_) {}
 
   if (state.demoRunId !== myDemoId) return;
@@ -693,36 +641,39 @@ async function runPipDemoCode(quest, myDemoId, playTicks) {
   el.editorBox.classList.remove("demo-typing");
   el.turnBanner.dataset.phase = "demo-done";
   el.turnBadge.textContent = "✅ EXAMPLE COMPLETE";
-  el.turnText.textContent = "Pip finished her example! Inspect the code & output, then take the wheel.";
+  el.turnText.textContent = "Example #1 finished! Inspect the code & output, then start your turn.";
   el.turnActionBtn.textContent = "🎯 Got It! Start My Turn →";
   el.runBtn.disabled = false;
   el.runBtn.textContent = "🎯 Got It! Start My Turn →";
 }
 
-function startPipLiveDemo(quest, { playTicks = true } = {}) {
+function startPipLiveDemo(quest, { playAudio = true } = {}) {
   cancelDemoAnimation();
   const myDemoId = state.demoRunId;
   state.turnPhase = "demo";
 
   el.turnBanner.dataset.phase = "demo";
-  el.turnBadge.textContent = "🤖 STEP 1: PIP'S LIVE EXAMPLE";
-  el.turnText.textContent = "Watch Pip write & execute a working example first...";
+  el.turnBadge.textContent = "🤖 STEP 1: LIVE EXAMPLE";
+  el.turnText.textContent = "Watch the working example type & execute first...";
   el.turnActionBtn.textContent = "⏭️ Skip to My Turn →";
 
-  el.editorLabel.textContent = `Pip's Live Demo (skill_${quest.number}_example.py)`;
+  el.editorLabel.textContent = `Live Example (skill_${quest.number}_example.py)`;
   el.codeEditor.readOnly = true;
   el.editorBox.classList.add("demo-typing");
   el.codeEditor.value = "";
   updateGutter();
   highlightLine(null);
   clearOutput();
-  el.outputEmpty.textContent = "Pip is typing a live Python example...";
+  el.outputEmpty.textContent = "Typing live Python example...";
 
   el.runBtn.disabled = true;
-  el.runBtn.textContent = "🤖 Pip Typing...";
+  el.runBtn.textContent = "🤖 Typing Example...";
 
   if (quest.demo_narration) {
     el.coachText.innerHTML = formatCode(quest.demo_narration);
+    if (playAudio && state.voiceEnabled) {
+      speakText(el.coachText.textContent, el.readTipBtn);
+    }
   }
 
   const targetSrc = quest.demo_code || quest.example_code || "";
@@ -736,27 +687,25 @@ function startPipLiveDemo(quest, { playTicks = true } = {}) {
     pos = Math.min(targetSrc.length, pos + 4);
     el.codeEditor.value = targetSrc.slice(0, pos);
     updateGutter();
-    if (playTicks && /[A-Za-z0-9]/.test(targetSrc[pos - 1] || "")) {
-      playSfx("type_tick", 0.55);
-    }
     if (pos >= targetSrc.length) {
       clearInterval(state.demoTimer);
       state.demoTimer = null;
-      runPipDemoCode(quest, myDemoId, playTicks);
+      runPipDemoCode(quest, myDemoId, playAudio);
     }
   }, 24);
 }
 
-function startPlayerTurn(quest, { animateBanter = false } = {}) {
+function startPlayerTurn(quest) {
+  stopSpeech();
   cancelDemoAnimation();
   state.seenDemos.add(quest.id);
   state.turnPhase = "player";
   state.prevDoneMoves = 0;
 
   el.turnBanner.dataset.phase = "player";
-  el.turnBadge.textContent = "⚡ STEP 2: YOUR TURN, MAX!";
-  el.turnText.textContent = "Now apply that same skill to write Move 1 & Move 2 below!";
-  el.turnActionBtn.textContent = "🎬 Watch Pip Do Example";
+  el.turnBadge.textContent = "⚡ STEP 2: YOUR TURN";
+  el.turnText.textContent = "Apply that same skill to write Move 1 & Move 2 below.";
+  el.turnActionBtn.textContent = "🎬 Replay Example";
 
   const termPrefix = state.purchasedUpgrades.has("terminal") ? "Turbo Mainframe" : "Python Terminal";
   el.editorLabel.textContent = `${termPrefix} (case_${quest.number}.py)`;
@@ -772,21 +721,18 @@ function startPlayerTurn(quest, { animateBanter = false } = {}) {
     "Press <strong>⚡ Execute Objection</strong> (or ⌘+Enter) to fire your Python script at the opponent's alibi!";
   el.runBtn.disabled = false;
   el.runBtn.textContent = "⚡ Execute Objection (Run)";
-  el.coachText.textContent = "Pip watches your syntax live and plays a gentle chime if any typo sneaks in!";
+  el.coachText.textContent =
+    "Live syntax check is active. Click Read Mission above to hear the full instructions aloud.";
 
   checkLiveCode("pause", { silent: true });
   el.codeEditor.focus();
-
-  if (animateBanter && !state.completedQuests.has(quest.id)) {
-    playArenaBanter(quest);
-  }
 }
 
 function selectLesson(questId, { animate = true } = {}) {
   if (state.activeQuestId && state.turnPhase === "player" && el.codeEditor.value) {
     state.savedCode[state.activeQuestId] = el.codeEditor.value;
   }
-  stopBanter();
+  stopSpeech();
   cancelDemoAnimation();
   const quest = state.quests.find((q) => q.id === questId);
   if (!quest) return;
@@ -801,10 +747,8 @@ function selectLesson(questId, { animate = true } = {}) {
   el.bountyStake.textContent = `+$${Number(quest.bounty || 0).toLocaleString()} FEE`;
   el.lessonTitle.textContent = quest.title;
 
-  el.maxQuip.textContent = `"${quest.max_quip || ""}"`;
   el.rivalName.textContent = quest.rival_name || "Opposing Witness";
   el.rivalTitle.textContent = quest.rival_title || "Suspect";
-  el.rivalQuip.textContent = `"${quest.rival_quip || ""}"`;
   el.rivalImg.src = RIVAL_PORTRAITS[quest.rival_key] || "/img/vance.png";
   el.damagePopup.classList.add("hidden");
 
@@ -833,9 +777,9 @@ function selectLesson(questId, { animate = true } = {}) {
 
   if (state.activeTab === "arena") {
     if (shouldAutoPlayDemo(quest)) {
-      startPipLiveDemo(quest, { playTicks: animate });
+      startPipLiveDemo(quest, { playAudio: animate });
     } else {
-      startPlayerTurn(quest, { animateBanter: animate });
+      startPlayerTurn(quest);
     }
   } else {
     state.turnPhase = "player";
@@ -902,7 +846,7 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
     if (Array.isArray(data.completed_substeps)) {
       const doneNow = data.completed_substeps.filter(Boolean).length;
       if (!silent && doneNow > state.prevDoneMoves) {
-        playSfx("target_lock", 0.8);
+        playSfx("target_lock", 0.75);
       }
       state.prevDoneMoves = doneNow;
       renderSteps(quest, data.completed_substeps);
@@ -921,7 +865,7 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
 
       if (!silent && state.activeTab === "arena" && issue.id !== state.lastSpokenIssueId) {
         state.lastSpokenIssueId = issue.id;
-        playSfx("alert_nudge", 0.8);
+        playSfx("alert_nudge", 0.75);
       }
     } else {
       const wasAlert = state.lastSpokenIssueId !== null;
@@ -949,9 +893,10 @@ function clearOutput() {
 async function runCode() {
   const quest = getQuest();
   if (state.turnPhase !== "player") {
-    startPlayerTurn(quest, { animateBanter: true });
+    startPlayerTurn(quest);
     return;
   }
+  stopSpeech();
   el.runBtn.disabled = true;
   el.runBtn.textContent = "Cross-Examining...";
   clearOutput();
@@ -976,7 +921,7 @@ async function runCode() {
       highlightLine(data.error_line || 1);
       el.voiceCoach.dataset.state = "alert";
       el.coachText.innerHTML = formatCode(data.error);
-      playSfx("alert_nudge", 0.85);
+      playSfx("alert_nudge", 0.8);
     } else {
       highlightLine(null);
       renderPlots(data.plots || []);
@@ -991,32 +936,30 @@ async function runCode() {
 
         el.damagePopup.textContent = `OBJECTION! -${quest.alibi_hp || 100} HP`;
         el.damagePopup.classList.remove("hidden");
-        playSfx("gavel_slam", 0.95);
-        setTimeout(() => playSfx("cash_chaching", 0.9), 380);
+        playSfx("gavel_slam", 0.9);
+        setTimeout(() => playSfx("cash_chaching", 0.85), 360);
 
+        const verdictMsg = quest.clue_unlocked || data.coach_message;
         el.achievementCard.innerHTML = `
           <div class="achievement-top">
             <span>⚖️ VERDICT: ${formatCode(quest.badge_title || "Alibi Shattered")}</span>
             <span class="achievement-bounty">+$${Number(quest.bounty || 0).toLocaleString()} Bonus Check</span>
           </div>
-          <p class="achievement-clue">${formatCode(quest.clue_unlocked || data.coach_message)}</p>
+          <p class="achievement-clue">${formatCode(verdictMsg)}</p>
         `;
         el.achievementCard.classList.remove("hidden");
         el.shopShortcutBtn.classList.remove("hidden");
 
         el.voiceCoach.dataset.state = "success";
-        el.coachText.innerHTML = `🏆 ${formatCode(quest.clue_unlocked || data.coach_message)}`;
+        el.coachText.innerHTML = formatCode(verdictMsg);
 
-        if (quest.rival_defeat) {
-          playBanterTurns([
-            {
-              character: quest.rival_key || "vance",
-              panelId: "fighter-rival",
-              targetEl: el.rivalQuip,
-              wrapQuotes: true,
-              text: quest.rival_defeat,
-            },
-          ]);
+        if (state.voiceEnabled) {
+          const capturedQuestId = quest.id;
+          setTimeout(() => {
+            if (state.activeQuestId === capturedQuestId && state.activeTab === "arena") {
+              speakText(el.coachText.textContent, el.readTipBtn);
+            }
+          }, 520);
         }
 
         const idx = state.quests.findIndex((q) => q.id === quest.id);
@@ -1074,11 +1017,13 @@ function bindEvents() {
   el.tabPenthouse.onclick = () => switchTab("penthouse");
   el.shopShortcutBtn.onclick = () => switchTab("penthouse");
 
-  el.sfxToggleBtn.onclick = () => {
-    state.sfxEnabled = !state.sfxEnabled;
-    el.sfxToggleBtn.textContent = state.sfxEnabled ? "🔊 SFX: ON" : "🔇 SFX: OFF";
-    el.sfxToggleBtn.classList.toggle("on", state.sfxEnabled);
-    if (state.sfxEnabled) playSfx("blip_pip", 0.75);
+  el.voiceToggleBtn.onclick = () => {
+    state.voiceEnabled = !state.voiceEnabled;
+    el.voiceToggleBtn.textContent = state.voiceEnabled ? "🔊 Voice: ON" : "🔇 Voice: OFF";
+    el.voiceToggleBtn.classList.toggle("on", state.voiceEnabled);
+    if (!state.voiceEnabled) {
+      stopSpeech();
+    }
   };
 
   el.bgmToggleBtn.onclick = () => {
@@ -1086,22 +1031,22 @@ function bindEvents() {
   };
 
   el.narrateStoryBtn.onclick = () => {
-    if (state.isAnimatingBanter) {
-      stopBanter();
-    } else {
-      playBanterTurns(PROLOGUE_TURNS);
-    }
+    speakText(el.docketBriefText.textContent, el.narrateStoryBtn, { force: true });
   };
 
-  document.querySelectorAll(".panel-voice-btn").forEach((btn) => {
-    btn.onclick = () => {
-      const charKey = btn.dataset.char;
-      const turn = PROLOGUE_TURNS.find((t) => t.character === charKey);
-      if (turn) playBanterTurns([turn]);
-    };
-  });
+  el.speakBtn.onclick = () => {
+    speakText(buildVisibleMissionSpeech(), el.speakBtn, { force: true });
+  };
 
-  el.startGameTopBtn.onclick = () => switchTab("arena", { animateArena: true });
+  el.readTipBtn.onclick = () => {
+    speakText(el.coachText.textContent, el.readTipBtn, { force: true });
+  };
+
+  el.startGameTopBtn.onclick = () => {
+    const nextTodo = state.quests.find((q) => !state.completedQuests.has(q.id)) || state.quests[0];
+    if (nextTodo) selectLesson(nextTodo.id, { animate: false });
+    switchTab("arena", { animateArena: true });
+  };
 
   el.codeEditor.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
@@ -1134,43 +1079,37 @@ function bindEvents() {
     el.lineGutter.scrollTop = el.codeEditor.scrollTop;
   });
 
-  el.speakBtn.onclick = () => {
-    if (state.isAnimatingBanter) {
-      stopBanter();
-    } else {
-      playArenaBanter(getQuest());
-    }
-  };
-
   el.turnActionBtn.onclick = () => {
     const q = getQuest();
     if (!q) return;
     if (state.turnPhase === "player") {
       if (el.codeEditor.value) state.savedCode[q.id] = el.codeEditor.value;
-      startPipLiveDemo(q, { playTicks: true });
+      startPipLiveDemo(q, { playAudio: true });
     } else {
-      startPlayerTurn(q, { animateBanter: true });
+      startPlayerTurn(q);
     }
   };
 
   el.hintBtn.onclick = () => {
     const q = getQuest();
     if (state.turnPhase !== "player") {
-      startPlayerTurn(q, { animateBanter: false });
+      startPlayerTurn(q);
     }
     if (state.hintStage === 0) {
       state.hintStage = 1;
       el.hintBtn.textContent = "✨ Show Code";
       el.coachText.innerHTML = formatCode(q.hints.nudge);
-      playSfx("blip_pip", 0.85);
+      if (state.voiceEnabled) {
+        speakText(el.coachText.textContent, el.readTipBtn);
+      }
     } else {
       state.hintStage = 0;
       el.hintBtn.textContent = "💡 Hint";
       el.codeEditor.value = q.solution || q.starter_code.trimEnd() + "\n" + q.hints.next_line + "\n";
       updateGutter();
       checkLiveCode("pause", { silent: true });
-      el.coachText.textContent = "Pip loaded the objection code into your terminal. Press Execute Objection!";
-      playSfx("target_lock", 0.85);
+      el.coachText.textContent = "Solution loaded into your terminal. Press Execute Objection to run it.";
+      playSfx("target_lock", 0.8);
     }
   };
 
@@ -1178,7 +1117,7 @@ function bindEvents() {
   el.resetBtn.onclick = () => {
     const q = getQuest();
     delete state.savedCode[q.id];
-    startPlayerTurn(q, { animateBanter: false });
+    startPlayerTurn(q);
   };
 
   el.lessonSelect.onchange = (e) => selectLesson(e.target.value, { animate: true });

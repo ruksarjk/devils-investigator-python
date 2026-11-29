@@ -7,7 +7,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from app import KOKORO_CHARACTER_PROFILES, KOKORO_MODEL_DIR, _extract_interaction_audio, handle_api_request
+from app import DOCKET_BRIEF_TEXT, KOKORO_CHARACTER_PROFILES, KOKORO_MODEL_DIR, SINGLE_AMERICAN_VOICE, _extract_interaction_audio, handle_api_request
 from code_monitor import _extract_interaction_text, analyze_live_code
 from code_runner import execute_code
 from curriculum import QUESTS
@@ -219,52 +219,44 @@ class FocusPyTestSuite(unittest.TestCase):
         if not lex_path or not os.path.isfile(lex_path):
             self.skipTest("Kokoro model lexicon not present")
 
-        # Verify all 4 character voices use American Kokoro speaker IDs (0..6, never British 7..10)
-        for char_name, (sid, _) in KOKORO_CHARACTER_PROFILES.items():
-            self.assertIn(sid, range(0, 7), f"Character {char_name} must use an American speaker ID (0..6), got {sid}")
+        # Verify all voice profiles unify onto ONE single American Kokoro speaker ID (sid=0)
+        unique_profiles = set(KOKORO_CHARACTER_PROFILES.values())
+        self.assertEqual(unique_profiles, {SINGLE_AMERICAN_VOICE})
+        self.assertEqual(SINGLE_AMERICAN_VOICE[0], 0)
 
-        vocab = set()
-        forbidden_misaki = {"A", "I", "O", "W", "Y", "ʤ", "ʧ", "ᵊ"}
+        vocab = {}
+        forbidden_tokens = {"A", "I", "O", "W", "Y", "ʤ", "ʧ", "ᵊ", "ɝ", "ɚ"}
         with open(lex_path, "r", encoding="utf-8") as f:
             for line in f:
                 if line.startswith("#") or not line.strip():
                     continue
                 word, phones = line.strip().split(maxsplit=1)
-                vocab.add(word.lower())
-                bad_syms = forbidden_misaki.intersection(phones.split())
-                self.assertFalse(bad_syms, f"Corrupted Misaki token {bad_syms} left in {word}: {phones}")
+                vocab[word.lower()] = phones
+                bad_syms = forbidden_tokens.intersection(phones.split())
+                self.assertFalse(bad_syms, f"Corrupted or distorted token {bad_syms} left in {word}: {phones}")
 
-        spoken_samples = [
-            "I don't do charity, and I don't do Excel macros. HarborShield's Auto Loss Ratio hit 89%, which means $1,420,000 in bonus-worthy fraud is hiding in the data.",
-            "Welcome aboard, Sterling! Three shell garages are draining policyholder reserves across Claims, Procurement, and Finance. Crack every case and the bounty fees are yours!",
-            "Seriously, a hotshot coder in a teal blazer? Good luck digging through 400 unread FNOL emails and five separate systems before Friday's 5 PM wire release!",
-            "Woof, let's roast them, Max! Before every showdown I will equip you with a new Python skill, and watch your code live so zero typos slow down your attack!",
-        ]
-        # Verify Opening Cast spoken lines match index.html text word for word
+        self.assertEqual(vocab.get("first"), "f ˈ ɜ ɹ s t")
+        self.assertEqual(vocab.get("turn"), "t ˈ ɜ ɹ n")
+
+        # Verify single Case Docket briefing matches index.html word for word
         with open(os.path.join(PROJECT_ROOT, "static", "index.html"), "r", encoding="utf-8") as hf:
             html_plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", hf.read()))
-        for bubble_line in spoken_samples:
-            self.assertIn(bubble_line, html_plain, f"Spoken prologue line does not match index.html: {bubble_line}")
+        self.assertIn(DOCKET_BRIEF_TEXT, html_plain, "Docket brief text does not match index.html")
+
+        spoken_samples = [DOCKET_BRIEF_TEXT]
         for q in QUESTS:
             self.assertTrue(q.get("weapon_name"), f"Missing weapon_name on {q['id']}")
             self.assertTrue(q.get("weapon_explain"), f"Missing weapon_explain on {q['id']}")
-            self.assertTrue(q.get("max_quip"), f"Missing max_quip on {q['id']}")
-            self.assertTrue(q.get("rival_quip"), f"Missing rival_quip on {q['id']}")
-            self.assertTrue(q.get("rival_defeat"), f"Missing rival_defeat on {q['id']}")
             spoken_samples.extend([
-                q.get("max_quip", ""),
-                q.get("rival_quip", ""),
-                q.get("rival_defeat", ""),
-                q.get("demo_narration", ""),
+                q.get("title", ""),
+                q.get("weapon_name", ""),
                 q.get("weapon_explain", ""),
                 q.get("story_beat", ""),
-                q.get("voice_script", ""),
+                q.get("demo_narration", ""),
                 q.get("clue_unlocked", ""),
                 q["hints"]["nudge"],
-                q["validation"].get("success_spoken", ""),
+                *[sub["label"] for sub in q.get("substeps", [])],
             ])
-            for trap in q.get("common_traps", []):
-                spoken_samples.append(trap.get("spoken", ""))
 
         missing = set()
         for sample in spoken_samples:
