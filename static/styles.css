@@ -564,6 +564,33 @@ body {
   color: #93c5fd;
 }
 
+.docket-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.docket-ins-tag,
+.docket-py-tag {
+  font-size: 0.71rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.docket-ins-tag {
+  background: rgba(52, 211, 153, 0.14);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.docket-py-tag {
+  background: rgba(56, 189, 248, 0.14);
+  color: #93c5fd;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
 /* ==================== TAB 2: SHOWDOWN ARENA (DEVIL'S ATTORNEY COURTROOM) ==================== */
 .arena-screen {
   flex: 1;
@@ -810,6 +837,34 @@ body {
   font-size: 1.28rem;
   font-weight: 850;
   color: #fffbeb;
+}
+
+/* Insurance Domain Concept Box */
+.insurance-box {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.12), rgba(9, 8, 20, 0.78));
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  border-radius: 12px;
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.insurance-pill {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  border-radius: 99px;
+  padding: 2px 9px;
+  font-size: 0.69rem;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+
+.insurance-title {
+  font-size: 0.9rem;
+  font-weight: 850;
+  color: #d1fae5;
 }
 
 /* Weapon / Skill Box */

@@ -87,7 +87,12 @@ ACRONYM_MAP = [
     (r"\bcsv\b", "C S V"),
     (r"\bFNOL\b", "F N O L"),
     (r"\bACH\b", "ay C H"),
+    (r"\bTINs\b", "T I N s"),
     (r"\bTIN\b", "T I N"),
+    (r"\bSTP\b", "S T P"),
+    (r"\bBI\b", "B I"),
+    (r"\bvs\.", "versus"),
+    (r"\bvs\b", "versus"),
     (r"\bPOL\b", "policy"),
     (r"\bCLM\b", "C L M"),
     (r"\bACCT\b", "A C C T"),
@@ -170,6 +175,9 @@ _ORDINALS = {
 def normalize_for_kokoro(text: str) -> str:
     s = text or ""
     s = s.replace("`", "").replace("*", "")
+
+    # Natural '101' reading in course headers ('Insurance 101' -> 'Insurance one oh one')
+    s = re.sub(r"\bInsurance\s+101\b", "Insurance one oh one", s, flags=re.IGNORECASE)
 
     # Ordinals like 14th / 14TH -> fourteenth
     s = re.sub(

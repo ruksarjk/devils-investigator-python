@@ -245,10 +245,16 @@ class FocusPyTestSuite(unittest.TestCase):
 
         spoken_samples = [DOCKET_BRIEF_TEXT]
         for q in QUESTS:
+            self.assertTrue(q.get("insurance_topic"), f"Missing insurance_topic on {q['id']}")
+            self.assertTrue(q.get("insurance_title"), f"Missing insurance_title on {q['id']}")
+            self.assertTrue(q.get("insurance_explain"), f"Missing insurance_explain on {q['id']}")
             self.assertTrue(q.get("weapon_name"), f"Missing weapon_name on {q['id']}")
             self.assertTrue(q.get("weapon_explain"), f"Missing weapon_explain on {q['id']}")
             spoken_samples.extend([
                 q.get("title", ""),
+                q.get("insurance_topic", ""),
+                q.get("insurance_title", ""),
+                q.get("insurance_explain", ""),
                 q.get("weapon_name", ""),
                 q.get("weapon_explain", ""),
                 q.get("story_beat", ""),

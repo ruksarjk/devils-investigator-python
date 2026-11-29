@@ -6,7 +6,8 @@ Step into the teal blazer of **Max Sterling**, a razor-tongued Insurance Fraud &
 
 ## Highlights
 
-- **Single Natural American AI Narrator & Courtroom SFX:** Clutter-free layout with one consistent studio-clear American AI voice (`Kokoro-82M` flagship `sid=0` neural voice) that reads any Case Docket briefing, Mission instruction, or Hint word-for-word on demand, paired with courtroom **Gavel Slams**, **Target Locks**, **Cash Cha-Chings**, and an optional **1980s Synth Groove**.
+- **Side-by-Side Insurance 101 & Python Mastery:** Every single case teaches both the real-world Insurance / Actuarial / SIU concept (`FNOL & Loss Ratio`, `SIU Triage`, `Vendor TINs`, `Bodily Injury Silos`, `Frequency vs. Severity`, `Exposure Curves`, `Loss Runs & ACH Masters`, `Claims Leakage`, `Wire Cutoffs`, `Severity Regression`, `Straight-Through Processing`, and `Phantom Passenger Rings`) and the matching Python / Data / AI skill.
+- **Single Natural American AI Narrator & Courtroom SFX:** Clutter-free layout with one consistent studio-clear American AI voice (`Kokoro-82M` flagship `sid=0` neural voice) that reads any Case Docket briefing, Insurance + Python lesson, or Hint word-for-word on demand, paired with courtroom **Gavel Slams**, **Target Locks**, **Cash Cha-Chings**, and an optional **1980s Synth Groove**.
 - **2-Turn Guided Coding Flow:** On every new case, Pip first types and executes a working insurance Python example live in the terminal so you see the exact pattern and real output before taking the wheel for your turn.
 - **Real-Time Typing Monitor:** Watches line breaks and natural pauses without nagging mid-expression, catching missing colons, indentation issues, `=` vs `==`, DataFrame column typos, `.avg()` vs `.mean()`, and Scikit-Learn `fit`/`predict` order.
 - **1980s Penthouse Shop:** Spend earned case bounties (\$1,420,000 total) on 6 executive upgrades to boost **Swagger**, **Analytics Tech**, and **Courtroom Clout**.

@@ -797,7 +797,7 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
 
 DOCKET_BRIEF_TEXT = (
     "HarborShield Mutual's Auto Loss Ratio hit 89%, with $1,420,000 in shady garage claims hiding across the data. "
-    "Pick any case below: watch the live Python example run first, then write your two-step takedown and spend your bonus cash in the Penthouse."
+    "Pick any case below to learn both the real-world insurance concept and the Python skill: watch the live example run first, then code your two-step takedown."
 )
 
 
@@ -809,6 +809,8 @@ def _prewarm_voices():
         for q in payload.get("quests", [])[:2]:
             warm_blocks.extend([
                 q.get("title", ""),
+                q.get("insurance_title", ""),
+                q.get("insurance_explain", ""),
                 q.get("weapon_name", ""),
                 q.get("weapon_explain", ""),
                 q.get("story_beat", ""),

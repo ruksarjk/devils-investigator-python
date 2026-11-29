@@ -92,6 +92,13 @@ QUESTS = [
         "est_time": "45 sec",
         "case_title": "Case #1: The Midnight Tow-Truck Tango",
         "title": "Flag Suspicious FNOL Claim Emails",
+        "insurance_topic": "FNOL & Loss Ratio",
+        "insurance_title": "Insurance 101: FNOL & Auto Loss Ratio",
+        "insurance_explain": (
+            "FNOL (First Notice of Loss) is the initial report filed right after a crash. "
+            "Insurers track Loss Ratio (Incurred Losses divided by Earned Premium): 60% to 65% is healthy, while 89% means claim payouts are wiping out reserves. "
+            "Flagging suspicious tow bills at FNOL stops bad payouts before money leaves the door."
+        ),
         "weapon_category": "Python Strings",
         "weapon_name": "Skill #1: Case-Proof Keyword Scanner (.lower() + in)",
         "weapon_explain": (
@@ -175,6 +182,12 @@ QUESTS = [
         "est_time": "1 min",
         "case_title": "Case #2: The Paperwork Avalanche",
         "title": "Auto-Route the Claims Adjuster Mailbox",
+        "insurance_topic": "SIU Referral Triage",
+        "insurance_title": "Insurance 101: SIU (Special Investigations Unit) Triage",
+        "insurance_explain": (
+            "Standard claims adjusters settle routine glass and fender claims fast so honest policyholders get paid quickly. "
+            "When an incoming tip or claim shows red flags like phantom parts or kickbacks, triage rules route it to SIU investigators before any check is cut."
+        ),
         "weapon_category": "Loops & Lists",
         "weapon_name": "Skill #2: Automated Mailbox Router (for + if + .append())",
         "weapon_explain": (
@@ -270,6 +283,13 @@ QUESTS = [
         "est_time": "1 min",
         "case_title": "Case #3: Double-Dipping at the Dock",
         "title": "Audit Repair Vendor Tax IDs in Procurement",
+        "insurance_topic": "Vendor Networks & TINs",
+        "insurance_title": "Insurance 101: Direct-Repair Vendors & Shell Garages",
+        "insurance_explain": (
+            "Insurers pay thousands of towing firms and repair garages directly. "
+            "In a related-party kickback scheme, one owner registers a 'separate' tow company that steers every damaged car straight to their own body shop. "
+            "Checking Tax IDs (TINs) in Procurement exposes hidden shared ownership."
+        ),
         "weapon_category": "Python Dictionaries",
         "weapon_name": "Skill #3: Key-Value Registry Lookup (dict[key])",
         "weapon_explain": (
@@ -358,6 +378,12 @@ QUESTS = [
         "est_time": "45 sec",
         "case_title": "Case #4: The Miracle Whiplash Quartet",
         "title": "Cross-Check Claimant & Tow Driver Phones",
+        "insurance_topic": "Bodily Injury & Silos",
+        "insurance_title": "Insurance 101: Bodily Injury (BI) Fraud & Data Silos",
+        "insurance_explain": (
+            "Auto Property Damage is capped by the car's value, so organized rings chase soft-tissue Bodily Injury payouts like fake whiplash. "
+            "Because Claims and Roadside Assistance often sit in separate legacy databases, cross-matching phone numbers across silos uncovers staged crashes."
+        ),
         "weapon_category": "Python Sets",
         "weapon_name": "Skill #4: Cross-Silo Overlap Detector (set() & set())",
         "weapon_explain": (
@@ -437,6 +463,12 @@ QUESTS = [
         "est_time": "1 min",
         "case_title": "Case #5: The Solid-Gold Fender",
         "title": "Measure Claim Severity vs. Actuarial Benchmarks",
+        "insurance_topic": "Frequency vs. Severity",
+        "insurance_title": "Insurance 101: Claim Severity & Pure-Repair Benchmarks",
+        "insurance_explain": (
+            "Actuaries break total loss cost into Frequency (how often claims happen) times Severity (average dollar cost per claim). "
+            "Comparing a garage's billed severity against Actuarial's fair-cost benchmark reveals whether rising payouts come from real inflation or systematic bill padding."
+        ),
         "weapon_category": "NumPy Arrays",
         "weapon_name": "Skill #5: Vectorized Severity Ratio (billed / benchmark + np.mean)",
         "weapon_explain": (
@@ -516,6 +548,12 @@ QUESTS = [
         "est_time": "1 min",
         "case_title": "Case #6: Rush Hour at Midnight",
         "title": "Filter Late-Night Collision Timestamps",
+        "insurance_topic": "Exposure & Time Curves",
+        "insurance_title": "Insurance 101: Traffic Exposure & Collision Time Curves",
+        "insurance_explain": (
+            "Genuine auto crash frequency tracks road exposure, peaking sharply during the 8 AM and 5 PM commute windows. "
+            "A sudden cluster of multi-car collisions late at night when streets are empty is a classic SIU indicator of staged crashes away from witnesses."
+        ),
         "weapon_category": "NumPy Boolean Masks",
         "weapon_name": "Skill #6: Anomaly Mask Filter (array[array >= cutoff])",
         "weapon_explain": (
@@ -604,6 +642,12 @@ QUESTS = [
         "est_time": "1 min",
         "case_title": "Case #7: The Three-Headed Garage",
         "title": "Merge Claims Loss Run with Finance's Bank Master",
+        "insurance_topic": "Loss Runs & ACH Audits",
+        "insurance_title": "Insurance 101: Claims Loss Runs & Vendor Bank Masters",
+        "insurance_explain": (
+            "A Loss Run is the claim-by-claim ledger of billed and paid amounts, while Finance's Vendor Master holds tax and ACH bank routing details. "
+            "Joining the Loss Run to Finance's bank file exposes shell-shop rings where 'competing' garages deposit settlements into the exact same bank account."
+        ),
         "weapon_category": "Pandas Relational Joins",
         "weapon_name": "Skill #7: Multi-System Table Merger (pd.merge)",
         "weapon_explain": (
@@ -684,6 +728,12 @@ QUESTS = [
         "est_time": "1 min",
         "case_title": "Case #8: Inside Job on the 14th Floor",
         "title": "Audit Claim Leakage & Fast-Track Adjusters",
+        "insurance_topic": "Claims Leakage & Authority",
+        "insurance_title": "Insurance 101: Claims Leakage & Fast-Track Authority",
+        "insurance_explain": (
+            "Claims Leakage is the extra dollars paid above what a claim fairly owes (Billed Amount minus Benchmark Cost). "
+            "Insurers give adjusters 'fast-track authority' so routine repairs clear without supervisor sign-off, which insiders can abuse by rubber-stamping padded invoices."
+        ),
         "weapon_category": "Pandas Column Math & Filtering",
         "weapon_name": "Skill #8: Severity Leakage Filter (df['New'] & df[mask])",
         "weapon_explain": (
@@ -763,6 +813,12 @@ QUESTS = [
         "est_time": "1 min",
         "case_title": "Case #9: The Friday Wire Hustle",
         "title": "Chart the Friday Settlement Wire Spike",
+        "insurance_topic": "ACH Cutoffs & Loss Charts",
+        "insurance_title": "Insurance 101: Settlement Wire Batches & Board Reporting",
+        "insurance_explain": (
+            "Insurance Treasury teams release approved claim settlements in scheduled ACH wire batches, typically with a Friday 5 PM cutoff before the weekend. "
+            "Aggregating loss runs by day or territory and plotting clear charts turns raw claim rows into executive-ready audit proof."
+        ),
         "weapon_category": "Pandas GroupBy & Plotting",
         "weapon_name": "Skill #9: Loss Aggregation & Bar Chart (groupby().sum() + .plot())",
         "weapon_explain": (
@@ -843,6 +899,12 @@ QUESTS = [
         "est_time": "1 min",
         "case_title": "Case #10: The $3,800 Scratch",
         "title": "Train an Actuarial Fair-Severity Model",
+        "insurance_topic": "Actuarial Severity Pricing",
+        "insurance_title": "Insurance 101: Predictive Severity Modeling",
+        "insurance_explain": (
+            "Instead of letting shops or adjusters guess repair prices by eye, actuarial and claims teams fit regression models on verified historical claims. "
+            "Using measurable cost drivers like parts count and labor hours produces an objective fair-cost benchmark for every incoming repair quote."
+        ),
         "weapon_category": "Machine Learning Regression",
         "weapon_name": "Skill #10: Predictive Severity Estimator (LinearRegression)",
         "weapon_explain": (
@@ -935,6 +997,12 @@ QUESTS = [
         "est_time": "1 min",
         "case_title": "Case #11: The Automated Bouncer",
         "title": "Deploy the Live FNOL Fraud Triage Classifier",
+        "insurance_topic": "STP vs. Fraud Hold",
+        "insurance_title": "Insurance 101: Straight-Through Processing (STP) vs. Fraud Hold",
+        "insurance_explain": (
+            "Modern insurers balance customer speed against loss control: clean low-risk claims get Straight-Through Processing ('Auto_Pay') in minutes, "
+            "while high-risk claims combining padded markups and late-night crash hours trigger an automatic 'Fraud_Hold' for SIU review."
+        ),
         "weapon_category": "Machine Learning Classification",
         "weapon_name": "Skill #11: Automated SIU Triage Classifier (KNeighborsClassifier)",
         "weapon_explain": (
@@ -1021,6 +1089,12 @@ QUESTS = [
         "est_time": "1 min",
         "case_title": "Case #12: The Thesaurus Gambit",
         "title": "Match Recycled Bodily-Injury Notes with GenAI",
+        "insurance_topic": "Phantom Passenger Rings",
+        "insurance_title": "Insurance 101: Jump-In Rings & Unstructured Claim Notes",
+        "insurance_explain": (
+            "In a Phantom Passenger ('jump-in') ring, fraudsters pack four supposed injury victims into a minor parking-lot tap and paraphrase injury notes so keyword rules miss them. "
+            "GenAI text embeddings convert free-text claim narratives into numeric vectors so SIU can match recycled fraud scripts by meaning."
+        ),
         "weapon_category": "GenAI Text Embeddings",
         "weapon_name": "Skill #12: Semantic Claim-Note Matcher (np.dot + np.argmax)",
         "weapon_explain": (
@@ -1307,6 +1381,9 @@ def get_curriculum_payload():
             "est_time": q["est_time"],
             "case_title": q.get("case_title", q["title"]),
             "title": q["title"],
+            "insurance_topic": q.get("insurance_topic", "Insurance Analytics"),
+            "insurance_title": q.get("insurance_title", ""),
+            "insurance_explain": q.get("insurance_explain", ""),
             "weapon_category": q.get("weapon_category", "Python Tool"),
             "weapon_name": q.get("weapon_name", ""),
             "weapon_explain": q.get("weapon_explain", ""),
