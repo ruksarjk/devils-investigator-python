@@ -87,72 +87,46 @@ QUESTS = [
         "max_quip": "Nice gold chain, Vinny. Did HarborShield's policyholders buy that for you, or did it fall off a bumper?",
         "rival_quip": "Relax, suit! Your Claims Inbox has 400 unread FNOL emails, and you will never spot my cash tow invoice in time!",
         "rival_defeat": "Hey, no fair! Who taught an insurance suit how to scan lowercase strings?!",
-        "badge_title": "FNOL Triage Shark",
-        "clue_unlocked": "Alibi Shattered! Caught Claim CLM-802 flagging Vinny's cash tow invoice before Claims Accounting cut the check!",
+        "badge_title": "Inbox Investigator",
+        "clue_unlocked": "Claim CLM-802 mentions a suspicious tow invoice. Mei opens an inquiry into Dockside Towing.",
         "est_time": "45 sec",
         "case_title": "Case #1: The Midnight Tow-Truck Tango",
-        "title": "Flag Suspicious FNOL Claim Emails",
-        "weapon_category": "Python Strings",
-        "weapon_name": "Skill #1: Case-Proof Keyword Scanner (.lower() + in)",
+        "title": "Can you spot Vinny's invoice?",
+        "weapon_category": "Python strings",
+        "weapon_name": "Search an email subject",
         "weapon_explain": (
-            "In insurance First Notice of Loss inboxes, agents type uppercase, lowercase, or mixed case. "
-            "Calling .lower() converts a string to all lowercase first, and 'keyword' in text checks whether that word appears inside it, returning True or False."
+            "Text in quotes is a string. The name subject holds that text. "
+            "The word in asks whether one string appears inside another. "
+            "Python prints True for yes and False for no."
         ),
-        "example_code": (
-            '# Weapon Demo: Check if an underwriting note mentions "subrogation"\n'
-            'note = "URGENT: Refer Policy for Subrogation Review"\n'
-            'needs_review = "subrogation" in note.lower()  # Returns True'
-        ),
-        "story_beat": (
-            "HarborShield Mutual's Auto Loss Ratio just jumped from 64% to 89%! "
-            "Scan the incoming FNOL email subject on line 1 to expose Vinny's suspicious tow invoice."
-        ),
-        "goal_short": 'Normalize `subject` with `.lower()` and check if `"suspicious"` is inside it.',
-        "voice_script": (
-            "In insurance First Notice of Loss inboxes, agents type uppercase, lowercase, or mixed case. "
-            "Calling dot lower converts a string to all lowercase first, and keyword in text checks whether that word appears inside it, returning True or False."
-        ),
-        "task_bullets": [
-            'Line 1 defines `subject`. Create `flag_siu` and set it equal to `"suspicious" in subject.lower()`.',
-            "On the next line, call `print(flag_siu)` to fire your evidence check.",
-        ],
+        "example_code": 'print("tow" in "tow bill")  # True',
+        "story_beat": "This is a first notice of loss (FNOL), the first report of a claim. Mei needs to find Vinny’s cash tow email before the Friday wire.",
+        "goal_short": "Make this keyword check work with capital letters, then try it on another email.",
+        "voice_script": "Read the subject and predict what the program will print. Run it to check.",
+        "task_bullets": ["Run the original email check.", "Edit the search so it works with capital letters."],
         "starter_code": (
-            'subject = "FW: Suspicious Cash Tow Invoice on Claim CLM-802"\n\n'
-            '# Move 1: Create flag_siu = "suspicious" in subject.lower()\n'
-            '# Move 2: Call print(flag_siu)\n'
+            'subject = "FW: Suspicious Cash Tow Invoice on Claim CLM-802"\n'
+            'print("suspicious" in subject)\n'
         ),
         "dataset": None,
         "dataset_columns": [],
         "substeps": [
-            {
-                "label": 'Line 1 defines `subject`. Create `flag_siu` and set it to `"suspicious" in subject.lower()`.',
-                "pattern": r"flag_siu\s*=\s*['\"]suspicious['\"]\s+in\s+subject\.lower\s*\(\s*\)",
-            },
-            {
-                "label": "On the next line, call `print(flag_siu)` to output `True` or `False`.",
-                "pattern": r"print\s*\(\s*flag_siu\s*\)",
-            },
+            {"label": "Flag a new email that uses capital letters."},
+            {"label": "Leave an ordinary receipt unflagged."},
         ],
         "hints": {
-            "nudge": 'Write `flag_siu = "suspicious" in subject.lower()` on line 3, then `print(flag_siu)` on line 4.',
-            "skeleton": 'flag_siu = "___" in subject.lower()\nprint(flag_siu)',
-            "next_line": 'flag_siu = "suspicious" in subject.lower()\nprint(flag_siu)',
+            "nudge": "Look closely at the first letter of Suspicious. What would happen if both strings used small letters?",
+            "skeleton": 'print("suspicious" in subject.___())',
+            "next_line": 'print("suspicious" in subject.lower())',
         },
         "solution": (
             'subject = "FW: Suspicious Cash Tow Invoice on Claim CLM-802"\n\n'
             'flag_siu = "suspicious" in subject.lower()\n'
             "print(flag_siu)\n"
         ),
-        "common_traps": [
-            {
-                "regex": r"['\"]suspicious['\"]\s+in\s+subject(?!\s*\.lower)",
-                "message": "Call `subject.lower()` because `'Suspicious'` in the FNOL email starts with a capital `S`!",
-                "spoken": "Call subject dot lower because Suspicious in the F N O L email starts with a capital S.",
-            },
-        ],
+        "common_traps": [],
         "validation": {
-            "var_equals": {"flag_siu": True},
-            "stdout_contains": ["True"],
+            "subject_examples": ["Invoice marked SuSPiCiOuS by Dockside", "Receipt for routine glass repair"],
             "success_spoken": "Objection sustained! Vinny's cash tow bill on claim C L M eight zero two is frozen, and fifteen thousand dollars just hit your bonus account!",
         },
     },
@@ -174,7 +148,7 @@ QUESTS = [
         "clue_unlocked": "Alibi Shattered! Both routed whistleblower emails name the exact same shop: Harbor Auto Body!",
         "est_time": "1 min",
         "case_title": "Case #2: The Paperwork Avalanche",
-        "title": "Auto-Route the Claims Adjuster Mailbox",
+        "title": "Route the two fraud tips into Mei’s folder",
         "weapon_category": "Loops & Lists",
         "weapon_name": "Skill #2: Automated Mailbox Router (for + if + .append())",
         "weapon_explain": (
@@ -198,8 +172,8 @@ QUESTS = [
             "an indented if statement checks a condition, and dot append moves matching alerts into a target folder list."
         ),
         "task_bullets": [
-            'Inside `for email in inbox:`, write `if "fraud" in email.lower():` and indent `siu_folder.append(email)` below it.',
-            "Un-indent back to the left margin and call `print(siu_folder)` after the loop.",
+            'Run the loop once to read the four emails. Change the search word to fraud to print the two matching tips.',
+            "Inside the matching branch, add each email to siu_folder. Print the folder after the loop.",
         ],
         "starter_code": (
             "inbox = [\n"
@@ -210,15 +184,16 @@ QUESTS = [
             "]\n"
             "siu_folder = []\n\n"
             "for email in inbox:\n"
-            '    # Move 1: If "fraud" in email.lower(): append email to siu_folder\n'
-            "    \n\n"
-            "# Move 2: Un-indent and print(siu_folder)\n"
+            '    if "policy" in email.lower():\n'
+            '        print(email)\n'
+            '        # Add the matching email to the folder here.\n'
+            '\n# Print the finished folder here.\n'
         ),
         "dataset": None,
         "dataset_columns": [],
         "substeps": [
             {
-                "label": 'Inside `for email in inbox:`, check `if "fraud" in email.lower():` and indent `siu_folder.append(email)`.',
+                "label": 'Find both tips and add them to the investigation folder.',
                 "pattern": r"if\s+['\"]fraud['\"]\s+in\s+email\.lower\s*\(\s*\)\s*:[\s\S]*siu_folder\.append\s*\(\s*email\s*\)",
             },
             {
@@ -227,7 +202,7 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": 'Indent `if "fraud" in email.lower():` inside `for`, indent `siu_folder.append(email)` 8 spaces, then write `print(siu_folder)` at the left margin.',
+            "nudge": "Which word appears in both tips? Once they print, how could you keep both emails in the folder?",
             "skeleton": 'for email in inbox:\n    if "fraud" in email.lower():\n        siu_folder.append(___)\nprint(siu_folder)',
             "next_line": '    if "fraud" in email.lower():\n        siu_folder.append(email)\n\nprint(siu_folder)',
         },
@@ -246,8 +221,9 @@ QUESTS = [
         ),
         "common_traps": [],
         "validation": {
-            "custom_expr": "len(siu_folder) == 2",
-            "stdout_contains": ["Harbor Auto Body"],
+            "custom_expr": "siu_folder == [email for email in inbox if 'fraud' in email.lower()] and len(siu_folder) == 2",
+            "trace_inbox": True,
+            "print_variable": "siu_folder",
             "success_spoken": "Boom, thirty five thousand dollars earned! Both whistleblower alerts point straight at Harbor Auto Body!",
         },
     },
@@ -317,7 +293,7 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": 'Write `vendor_tin["Dockside_Towing"] = "TIN-9921"`, then `harbor_tin = vendor_tin["Harbor_Auto_Body"]` and `print(harbor_tin)`.',
+            "nudge": "Which shop name is the key, and which tax ID should it point to?",
             "skeleton": 'vendor_tin["Dockside_Towing"] = "___"\nharbor_tin = vendor_tin["___"]\nprint(harbor_tin)',
             "next_line": 'vendor_tin["Dockside_Towing"] = "TIN-9921"\nharbor_tin = vendor_tin["Harbor_Auto_Body"]\nprint(harbor_tin)',
         },
@@ -399,7 +375,7 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": "Write `shared_phones = set(claimant_phones) & set(driver_phones)`, then `print(shared_phones)`.",
+            "nudge": "Which set operation gives you the phone numbers that appear in both lists?",
             "skeleton": "shared_phones = set(claimant_phones) & set(___)\nprint(shared_phones)",
             "next_line": "shared_phones = set(claimant_phones) & set(driver_phones)\nprint(shared_phones)",
         },
@@ -479,7 +455,7 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": "Write `markup = billed / benchmark`, then `print(np.mean(markup))`.",
+            "nudge": "A bill twice the benchmark should give a ratio of two. Which amount belongs on top?",
             "skeleton": "markup = billed / ___\nprint(np.mean(markup))",
             "next_line": "markup = billed / benchmark\nprint(np.mean(markup))",
         },
@@ -560,7 +536,7 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": "Write `night_crashes = crash_hours[crash_hours >= 22]`, then `print(len(night_crashes))`.",
+            "nudge": "What hour does ten at night become on a 24-hour clock? Should the cutoff hour count?",
             "skeleton": "night_crashes = crash_hours[crash_hours >= ___]\nprint(len(night_crashes))",
             "next_line": "night_crashes = crash_hours[crash_hours >= 22]\nprint(len(night_crashes))",
         },
@@ -646,7 +622,7 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": "Write `audit_df = pd.merge(claims, vendors, on='Shop_ID')`, then `print(audit_df)`.",
+            "nudge": "Which column appears in both tables and identifies the same shop?",
             "skeleton": "audit_df = pd.merge(claims, vendors, on='___')\nprint(audit_df)",
             "next_line": "audit_df = pd.merge(claims, vendors, on='Shop_ID')\nprint(audit_df)",
         },
@@ -725,7 +701,7 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": "First write `df['Overcharge'] = df['Billed_Amount'] - df['Benchmark_Cost']`, then `suspects = df[df['Overcharge'] > 2000]` and `print(suspects)`.",
+            "nudge": "What amount would remain if you subtracted the fair cost from the bill?",
             "skeleton": "df['Overcharge'] = df['Billed_Amount'] - df['___']\nsuspects = df[df['Overcharge'] > 2000]\nprint(suspects)",
             "next_line": "df['Overcharge'] = df['Billed_Amount'] - df['Benchmark_Cost']\nsuspects = df[df['Overcharge'] > 2000]\nprint(suspects)",
         },
@@ -755,11 +731,11 @@ QUESTS = [
         "rival_name": "Marcus Vance",
         "rival_title": "Cornered Senior Adjuster",
         "evidence_targets": ["'Clerical Mistake' Plea (190 HP)", "Friday 5 PM Wire Batch (190 HP)"],
-        "max_quip": "You claimed those approvals were honest mistakes, Marcus. Funny how your 'mistakes' only happen at 4:58 PM on Fridays.",
+        "max_quip": "Mei wants the daily totals before the Friday wire goes out.",
         "rival_quip": "Purely random workload spikes! The Board of Directors will never read raw tables of numbers anyway!",
-        "rival_defeat": "You plotted a bar chart for the Board?! That Friday bar is ten times taller than Wednesday!",
+        "rival_defeat": "The Friday total is that high? Ask Treasury when those wires were queued.",
         "badge_title": "Boardroom Chart Shark",
-        "clue_unlocked": "Alibi Shattered! $14,400 in shell-shop settlements were deliberately batched on Fridays before Treasury's ACH cutoff!",
+        "clue_unlocked": "Friday bills total $14,400. The chart gives Mei a day to check in the Treasury records.",
         "est_time": "1 min",
         "case_title": "Case #9: The Friday Wire Hustle",
         "title": "Chart the Friday Settlement Wire Spike",
@@ -804,8 +780,8 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": "Use round parentheses on `groupby('Day_of_Week')`, square brackets on `['Billed_Amount']`, then `.sum()`, `daily_spend.plot(kind='bar')`, and `print(daily_spend)`.",
-            "skeleton": "daily_spend = df.groupby('Day_of_Week')['Billed_Amount'].sum()\ndaily_spend.plot(kind='bar')\nprint(daily_spend)",
+            "nudge": "What should each bar stand for, and which amounts belong in the same bar?",
+            "skeleton": "daily_spend = df.groupby('___')['Billed_Amount'].sum()\ndaily_spend.plot(kind='bar')\nprint(daily_spend)",
             "next_line": "daily_spend = df.groupby('Day_of_Week')['Billed_Amount'].sum()\ndaily_spend.plot(kind='bar')\nprint(daily_spend)",
         },
         "solution": (
@@ -819,7 +795,7 @@ QUESTS = [
         "validation": {
             "custom_expr": "'daily_spend' in locals() and daily_spend['Fri'] == 14400",
             "requires_plot": True,
-            "success_spoken": "Fourteen thousand four hundred dollars spiked on Friday! Security just escorted Marcus Vance out of the building!",
+            "success_spoken": "Friday bills total fourteen thousand four hundred dollars. Ask Treasury for the wire log.",
         },
     },
 
@@ -888,7 +864,7 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": "Write `model = LinearRegression()`, `model.fit(X, y)`, then `fair_cost = model.predict([[3, 5]])` and `print(round(fair_cost[0], 2))`.",
+            "nudge": "What does the model need to learn from before it can price a new repair?",
             "skeleton": "model = LinearRegression()\nmodel.fit(X, y)\nfair_cost = model.predict([[3, ___]])\nprint(round(fair_cost[0], 2))",
             "next_line": "model = LinearRegression()\nmodel.fit(X, y)\nfair_cost = model.predict([[3, 5]])\nprint(round(fair_cost[0], 2))",
         },
@@ -980,7 +956,7 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": "Write `clf = KNeighborsClassifier(n_neighbors=3)`, call `clf.fit(X, y)`, then `verdict = clf.predict([[2.4, 1]])` and `print(verdict[0])`.",
+            "nudge": "Which number in the training data stands for a late-night claim?",
             "skeleton": "clf = KNeighborsClassifier(n_neighbors=3)\nclf.fit(X, y)\nverdict = clf.predict([[2.4, ___]])\nprint(verdict[0])",
             "next_line": "clf = KNeighborsClassifier(n_neighbors=3)\nclf.fit(X, y)\nverdict = clf.predict([[2.4, 1]])\nprint(verdict[0])",
         },
@@ -1017,7 +993,7 @@ QUESTS = [
         "rival_quip": "Our new Bodily Injury claim uses zero flagged keywords! Four passengers in a 3 mph tap, and your filters cannot touch us!",
         "rival_defeat": "Matched Phantom_Passenger_Ring at ninety-six percent similarity?! We are finished!",
         "badge_title": "Partner-Track Fraud Legend",
-        "clue_unlocked": "GRAND VERDICT: Matched Phantom_Passenger_Ring! Auto Loss Ratio restored to 64% and $1,420,000 in reserves saved!",
+        "clue_unlocked": "The new note matches Phantom_Passenger_Ring. Present the payment evidence to Mei before five.",
         "est_time": "1 min",
         "case_title": "Case #12: The Thesaurus Gambit",
         "title": "Match Recycled Bodily-Injury Notes with GenAI",
@@ -1069,7 +1045,7 @@ QUESTS = [
             },
         ],
         "hints": {
-            "nudge": "Write `scores = np.dot(templates, note_vec)`, then `ring = rings[np.argmax(scores)]` and `print(ring)`.",
+            "nudge": "Once you have three similarity scores, which index points to the best match?",
             "skeleton": "scores = np.dot(templates, note_vec)\nring = rings[np.argmax(___)]\nprint(ring)",
             "next_line": "scores = np.dot(templates, note_vec)\nring = rings[np.argmax(scores)]\nprint(ring)",
         },
@@ -1090,7 +1066,7 @@ QUESTS = [
         "validation": {
             "var_equals": {"ring": "Phantom_Passenger_Ring"},
             "stdout_contains": ["Phantom_Passenger_Ring"],
-            "success_spoken": "Grand verdict delivered! Phantom Passenger Ring dismantled, Auto Loss Ratio restored to sixty four percent, and your Penthouse fund is overflowing!",
+            "success_spoken": "Your note matches the Phantom Passenger Ring. Show Mei the payment evidence before five.",
         },
     },
 ]
@@ -1099,15 +1075,11 @@ QUEST_MAP = {q["id"]: q for q in QUESTS}
 
 LIVE_DEMOS = {
     "py-1": {
-        "demo_narration": (
-            "Watch me do an example first! I convert note to lowercase with note.lower(), "
-            "check if 'subrogation' is inside it, and print the True result. Then it is your turn!"
-        ),
+        "demo_narration": "The first search misses the capital T. Lowercasing the note makes the second search match.",
         "demo_code": (
-            '# PIP\'S LIVE EXAMPLE: Flag an underwriting note mentioning "subrogation"\n'
-            'note = "URGENT: Refer Policy for Subrogation Review"\n\n'
-            'needs_review = "subrogation" in note.lower()\n'
-            "print(needs_review)\n"
+            'note = "Tow receipt"\n'
+            'print("tow" in note)          # False\n'
+            'print("tow" in note.lower())  # True\n'
         ),
     },
     "py-2": {
@@ -1321,6 +1293,7 @@ def get_curriculum_payload():
             "dataset": q["dataset"],
             "dataset_columns": q["dataset_columns"],
             "substeps": [{"label": s["label"]} for s in q["substeps"]],
+            "checks_on_run": bool(q["validation"].get("subject_examples")),
             "hints": q["hints"],
             "solution": q["solution"],
         })

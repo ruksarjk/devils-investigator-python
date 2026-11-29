@@ -18,6 +18,9 @@ SANDBOX_LIBS_DIR = os.path.join(BASE_DIR, "sandbox_libs")
 DATASETS_DIR = os.path.join(BASE_DIR, "datasets")
 
 HARNESS_TEMPLATE = r'''
+import ast
+import contextlib
+import io
 import json
 import math
 import os
@@ -38,8 +41,21 @@ with open(__SPEC_PATH__, "r", encoding="utf-8") as _f:
 _ns = {"__name__": "__main__"}
 _runtime_error = None
 
+_inbox_trace = []
+def _record_email(email, folder):
+    if len(_inbox_trace) < 20:
+        _inbox_trace.append({"email": str(email), "folder": list(map(str, folder))})
+
 try:
-    exec(compile(_user_code, "quest_editor.py", "exec"), _ns)
+    _program = ast.parse(_user_code, "quest_editor.py")
+    if _spec.get("trace_inbox"):
+        for _statement in _program.body:
+            if (isinstance(_statement, ast.For) and isinstance(_statement.target, ast.Name)
+                    and _statement.target.id == "email" and isinstance(_statement.iter, ast.Name)
+                    and _statement.iter.id == "inbox"):
+                _statement.body.append(ast.parse("_record_email(email, siu_folder)").body[0])
+        _ns["_record_email"] = _record_email
+    exec(compile(_program, "quest_editor.py", "exec"), _ns)
 except Exception as _exc:
     _tb = traceback.extract_tb(_exc.__traceback__)
     _line = None
@@ -80,6 +96,30 @@ _tables = _tables[-2:]
 
 _validation_passed = True
 _validation_hint = None
+_subject_checks = []
+
+# Replace only the starting subject, leaving the learner's search and output intact.
+if _runtime_error is None and "subject_examples" in _spec:
+    for subject in _spec["subject_examples"]:
+        tree = ast.parse(_user_code)
+        for stmt in tree.body:
+            if (isinstance(stmt, (ast.Assign, ast.AnnAssign))
+                    and any(isinstance(t, ast.Name) and t.id == "subject"
+                            for t in (stmt.targets if isinstance(stmt, ast.Assign) else [stmt.target]))):
+                stmt.value = ast.copy_location(ast.Constant(subject), stmt)
+                break
+        expected = str("suspicious" in subject.lower())
+        output = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(output):
+                exec(compile(tree, "quest_editor.py", "exec"), {"__name__": "__main__", "subject": subject})
+            actual = output.getvalue().strip()
+        except Exception as exc:
+            actual = type(exc).__name__
+        _subject_checks.append({"subject": subject, "expected": expected, "actual": actual, "passed": actual == expected})
+    _validation_passed = all(check["passed"] for check in _subject_checks)
+    if not _validation_passed:
+        _validation_hint = "Check the results for the two new subjects. Try .lower() on the subject to turn its letters into lowercase before searching."
 
 if _runtime_error is None and _spec:
     # 1. Exact variable checks
@@ -137,6 +177,9 @@ if _runtime_error is None and _spec:
 print("\n__FOCUSPY_META_START__")
 print(json.dumps({
     "runtime_error": _runtime_error,
+    "subject_checks": _subject_checks,
+    "inbox_trace": _inbox_trace,
+    "expected_print": str(_ns.get(_spec.get("print_variable"))),
     "tables": _tables,
     "plots": _plots,
     "validation_passed": _validation_passed,
@@ -250,8 +293,18 @@ def execute_code(code: str, quest_id: str = None) -> dict:
         }
 
     # Check stdout_contains if quest expects printed output
-    val_passed = bool(meta.get("validation_passed", True))
+    val_passed = bool(meta.get("validation_passed", False))
+    if spec.get("subject_examples") and not meta.get("subject_checks"):
+        val_passed = False
     val_hint = meta.get("validation_hint")
+    if spec.get("print_variable") and val_passed and meta.get("expected_print") not in user_stdout.splitlines():
+        val_passed = False
+        val_hint = "Both tips reached the folder. Print siu_folder after the loop to show them together."
+    elif spec.get("trace_inbox") and not val_passed:
+        if "fraud" in user_stdout.lower():
+            val_hint = "You found a tip. Inside the matching branch, use .append(email) on siu_folder to keep it."
+        else:
+            val_hint = 'The starter looks for "policy". Change that word to "fraud", run again, and inspect the matching emails.'
 
     if quest and val_passed:
         for expected_sub in spec.get("stdout_contains", []):
@@ -285,5 +338,7 @@ def execute_code(code: str, quest_id: str = None) -> dict:
         "spoken_feedback": spoken,
         "tables": meta.get("tables", []),
         "plots": meta.get("plots", []),
+        "subject_checks": meta.get("subject_checks", []),
+        "inbox_trace": meta.get("inbox_trace", []),
         "xp_earned": quest["xp"] if (quest and val_passed) else 0,
     }

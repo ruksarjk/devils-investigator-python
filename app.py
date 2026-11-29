@@ -129,6 +129,7 @@ class _RetroAudioEngine:
 _RETRO_AUDIO = _RetroAudioEngine()
 atexit.register(_RETRO_AUDIO.stop_all)
 
+_PROGRESS_LOCK = threading.Lock()
 _TTS_CACHE = {}
 _SPEECH_LOCK = threading.Lock()
 _ACTIVE_SPEECH_PROC = None
@@ -470,13 +471,23 @@ def load_progress() -> dict:
 
 
 def save_progress(data: dict) -> dict:
-    current = load_progress()
-    for key in ("completed_quests", "xp", "streak", "saved_code", "purchased_upgrades"):
-        if key in data:
-            current[key] = data[key]
-    with open(PROGRESS_PATH, "w", encoding="utf-8") as f:
-        json.dump(current, f, indent=2)
-    return current
+    with _PROGRESS_LOCK:
+        current = load_progress()
+        for key in ("completed_quests", "xp", "streak", "saved_code", "purchased_upgrades",
+                    "active_quest", "findings"):
+            if key not in data:
+                continue
+            if data.get("merge_progress") and key == "saved_code":
+                current[key].update(data[key])
+            elif data.get("merge_progress") and key in ("completed_quests", "purchased_upgrades", "findings"):
+                current[key] = list(dict.fromkeys(current.get(key, []) + data[key]))
+            else:
+                current[key] = data[key]
+        with tempfile.NamedTemporaryFile(mode="w", dir=os.path.dirname(PROGRESS_PATH),
+                                         encoding="utf-8", delete=False) as f:
+            json.dump(current, f, indent=2)
+        os.replace(f.name, PROGRESS_PATH)
+        return current
 
 
 def _extract_interaction_audio(data: dict) -> bytes:
@@ -796,8 +807,8 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
 
 
 DOCKET_BRIEF_TEXT = (
-    "HarborShield Mutual's Auto Loss Ratio hit 89%, with $1,420,000 in shady garage claims hiding across the data. "
-    "Pick any case below: watch the live Python example run first, then write your two-step takedown and spend your bonus cash in the Penthouse."
+    "Vinny sent a cash tow invoice for claim CLM-802. Chief Mei Lin needs your help checking the email "
+    "before Treasury releases the Friday wire. Open the claim and try your first line of Python."
 )
 
 

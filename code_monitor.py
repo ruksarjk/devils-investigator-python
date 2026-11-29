@@ -63,6 +63,8 @@ def _issue_id(line_no: int, kind: str, detail: str) -> str:
 def _check_substeps(code: str, quest: dict) -> list:
     if not quest:
         return []
+    if quest["validation"].get("subject_examples"):
+        return []  # Behavior checks run only when the player executes the program.
     # Strip full-line comments before matching substeps so starter comments never trigger false positives
     active_lines = [
         ln for ln in code.splitlines()

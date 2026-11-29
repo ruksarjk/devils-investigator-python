@@ -2,6 +2,8 @@ import json
 import os
 import sys
 import unittest
+import tempfile
+from unittest.mock import patch
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
@@ -41,6 +43,10 @@ class FocusPyTestSuite(unittest.TestCase):
             # Solution code must pass 100% of substeps and quest validation
             sol_mon = analyze_live_code(q["solution"], cursor_line=1, quest_id=qid, trigger="pause")
             self.assertEqual(sol_mon["status"], "ok", f"Solution flagged issue on {qid}: {sol_mon}")
+            if q["validation"].get("subject_examples"):
+                self.assertEqual(sol_mon["completed_substeps"], [])
+            else:
+                self.assertEqual(len(sol_mon["completed_substeps"]), len(q["substeps"]))
             self.assertTrue(
                 all(sol_mon["completed_substeps"]),
                 f"Solution did not complete all substeps on {qid}: {sol_mon['completed_substeps']}",
@@ -51,6 +57,43 @@ class FocusPyTestSuite(unittest.TestCase):
                 f"Solution failed validation on {qid}: {sol_run}",
             )
             self.assertGreater(sol_run["xp_earned"], 0)
+
+    def test_keyword_checks_grade_behavior_and_show_each_subject(self):
+        first = QUESTS[0]
+        for code, expected in [
+            (first["starter_code"], [False, True]),
+            ('flag_siu = True\nprint(flag_siu)', [True, False]),
+            ('subject = "Suspicious tow"\nclean = subject.casefold()\nprint("suspicious" in clean)', [True, True]),
+        ]:
+            result = execute_code(code, first["id"])
+            self.assertEqual([c["passed"] for c in result["subject_checks"]], expected)
+            self.assertEqual(result["quest_passed"], all(expected))
+        original = execute_code(first["starter_code"], first["id"])
+        self.assertEqual(original["stdout"].strip(), "False")
+
+    def test_inbox_trace_reflects_each_iteration_and_requires_printed_folder(self):
+        case = QUESTS[1]
+        starter = execute_code(case["starter_code"], case["id"])
+        self.assertEqual([step["folder"] for step in starter["inbox_trace"]], [[], [], [], []])
+        solved = execute_code(case["solution"], case["id"])
+        self.assertEqual([len(step["folder"]) for step in solved["inbox_trace"]], [0, 1, 1, 2])
+        partial = case["solution"].replace("print(siu_folder)", "print(email)")
+        self.assertFalse(execute_code(partial, case["id"])["quest_passed"])
+
+    def test_autosave_merges_drafts_and_upgrades_from_an_older_save(self):
+        from app import save_progress, load_progress
+        with tempfile.TemporaryDirectory() as folder, patch("app.PROGRESS_PATH", os.path.join(folder, "save.json")):
+            save_progress({"saved_code": {"py-1": "legacy"}, "completed_quests": ["py-1"],
+                           "purchased_upgrades": ["espresso"]})
+            save_progress({"merge_progress": True, "active_quest": "py-2", "saved_code": {"py-2": ""},
+                           "completed_quests": [], "findings": ["garage"]})
+            save_progress({"merge_progress": True, "findings": ["garage", "wire"], "saved_code": {}})
+            restored = load_progress()
+            self.assertEqual(restored["saved_code"], {"py-1": "legacy", "py-2": ""})
+            self.assertEqual(restored["completed_quests"], ["py-1"])
+            self.assertEqual(restored["purchased_upgrades"], ["espresso"])
+            self.assertEqual(restored["findings"], ["garage", "wire"])
+            self.assertEqual(restored["active_quest"], "py-2")
 
     def test_live_typing_catches_common_mistakes(self):
         # 1. Missing colon after moving to next line

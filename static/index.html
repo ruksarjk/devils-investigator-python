@@ -12,11 +12,11 @@
     <div class="brand">
       <span class="brand-badge">1986 SIU</span>
       <span class="brand-name">DEVIL'S INVESTIGATOR</span>
-      <div class="mode-tabs" role="tablist">
+      <nav class="mode-tabs" aria-label="Game screens">
         <button id="tab-docket" class="tab-btn active" type="button">📋 Case Docket</button>
         <button id="tab-arena" class="tab-btn" type="button">⚖️ Showdown Arena</button>
         <button id="tab-penthouse" class="tab-btn" type="button">🛋️ Penthouse Shop</button>
-      </div>
+      </nav>
     </div>
 
     <div class="hud-stats">
@@ -37,25 +37,30 @@
     <div class="docket-container">
       <div class="opening-stage hero-brief-stage">
         <div class="hero-brief-row">
-          <img src="/img/max.png" alt="Max Sterling" class="hero-brief-portrait" />
+          <img src="/img/vinny.png" alt="Vinny Russo" class="hero-brief-portrait" />
           <div class="hero-brief-copy">
-            <span class="retro-kicker">HARBORSHIELD MUTUAL INSURANCE • 89% LOSS RATIO CRISIS</span>
-            <h1 class="retro-main-title">MAX STERLING: FRAUD SHARK FOR HIRE</h1>
+            <span class="retro-kicker">HARBORSHIELD MUTUAL  /  CLAIMS INBOX</span>
+            <h1 class="retro-main-title">The midnight tow invoice</h1>
             <p class="retro-subtitle" id="docket-brief-text">
-              HarborShield Mutual's Auto Loss Ratio hit 89%, with $1,420,000 in shady garage claims hiding across the data. Pick any case below: watch the live Python example run first, then write your two-step takedown and spend your bonus cash in the Penthouse.
+              Vinny sent a cash tow invoice for claim CLM-802. Chief Mei Lin needs your help checking the email before Treasury releases the Friday wire. Open the claim and try your first line of Python.
             </p>
           </div>
           <div class="opening-actions">
+            <button id="start-game-top-btn" class="gold-cta-btn" type="button">Investigate your first claim →</button>
             <button id="narrate-story-btn" class="speak-btn" type="button">🔊 Read Briefing</button>
-            <button id="start-game-top-btn" class="gold-cta-btn" type="button">⚖️ Continue Case →</button>
           </div>
         </div>
       </div>
 
+      <details class="evidence-board" id="evidence-board">
+        <summary>Evidence board <span id="board-count"></span></summary>
+        <ol id="board-entries"></ol>
+        <div id="board-decisions"></div>
+      </details>
       <!-- Interactive 12-Case City Docket Board -->
       <div class="docket-board-header">
-        <h2 class="docket-section-title">📂 SELECT A CASE FILE TO CROSS-EXAMINE</h2>
-        <span class="docket-hint">Crack cases with Python to earn Penthouse upgrade cash</span>
+        <h2 class="docket-section-title">Case docket</h2>
+        <span class="docket-hint">Four acts • Twelve investigations</span>
       </div>
       <div id="docket-grid" class="docket-tracks"></div>
     </div>
@@ -110,19 +115,20 @@
         </div>
 
         <!-- STEP 1: EQUIP WEAPON / SKILL FIRST -->
-        <div class="weapon-box" id="weapon-box">
+        <details class="weapon-box" id="weapon-box">
+          <summary>Python field guide</summary>
           <div class="weapon-header">
             <span class="weapon-pill" id="weapon-category">Python Skill</span>
             <strong class="weapon-title" id="weapon-title">Skill #1</strong>
           </div>
           <p class="weapon-explain" id="weapon-explain"></p>
           <pre class="example-snippet" id="example-snippet"></pre>
-        </div>
+        </details>
 
         <!-- STEP 2: INSURANCE MISSION & CLEAR CODING MOVES -->
         <div class="mission-section">
           <p class="mission-brief" id="story-beat"></p>
-          <span class="section-tag steps-heading">🎯 YOUR TACTICAL MOVES (AUTO-LOCKS TARGETS AS YOU TYPE)</span>
+          <span class="section-tag steps-heading">Case checklist</span>
           <ul class="steps-list" id="steps-list"></ul>
         </div>
 
@@ -132,24 +138,14 @@
           <div class="column-chips" id="column-chips"></div>
         </div>
 
-        <!-- Single-Voice AI Coach & Hint Bar -->
-        <div class="voice-coach" id="voice-coach" data-state="idle">
-          <div class="voice-status-row">
-            <img src="/img/pip.png" alt="AI Coach" class="pip-mini-avatar" />
-            <span class="voice-orb" id="voice-orb"></span>
-            <p class="coach-text" id="coach-text">
-              Live syntax check is active. Click Read Mission anytime to hear the full instructions aloud.
-            </p>
-          </div>
-          <div class="voice-actions">
-            <button id="read-tip-btn" class="secondary-btn" type="button">🔊 Read Tip</button>
-            <button id="hint-btn" class="secondary-btn" type="button">💡 Hint</button>
-          </div>
-        </div>
       </section>
 
       <!-- Right Column: Python Attack Terminal & Verdict Evidence -->
       <section class="card editor-card" aria-label="Python Terminal">
+        <div class="current-objective"><span id="objective-case" class="retro-kicker"></span>
+          <h2 id="objective-text"></h2>
+        </div>
+        <div id="practice-prompt" class="practice-prompt" aria-live="polite"></div>
         <!-- 2-Turn Guided Flow Banner: Step 1 Watch Live Example -> Step 2 Player's Turn -->
         <div class="turn-banner" id="turn-banner" data-phase="demo">
           <div class="turn-banner-info">
@@ -162,8 +158,9 @@
         <div class="editor-header">
           <span class="editor-label" id="editor-label">Python Attack Terminal</span>
           <div class="editor-btns">
+            <span id="save-state" role="status"></span>
             <button id="reset-btn" class="secondary-btn" type="button">↺ Reset</button>
-            <button id="run-btn" class="run-btn" type="button">⚡ Execute Objection (Run)</button>
+            <button id="run-btn" class="run-btn" type="button">Run Python</button>
           </div>
         </div>
 
@@ -178,28 +175,47 @@
               autocapitalize="off"
               autocomplete="off"
               autocorrect="off"
-              aria-label="Python code editor"
+              aria-label="Python code editor" aria-describedby="editor-keys"
             ></textarea>
           </div>
         </div>
 
+        <p class="editor-keys" id="editor-keys">Ctrl or ⌘ + Enter to run. Tab moves to the next control. Enter keeps your indentation.</p>
         <div class="output-area" id="output-area">
           <div class="output-top">
-            <span class="output-title">Courtroom Evidence &amp; Verdict</span>
+            <span class="output-title">Python output</span>
             <div class="verdict-actions">
               <button id="shop-shortcut-btn" class="shop-mini-cta hidden" type="button">🛋️ Spend Cash in Penthouse</button>
               <button id="next-lesson-cta" class="next-cta hidden" type="button">Next Case →</button>
             </div>
           </div>
           <div class="output-content" id="output-content">
-            <p class="output-empty" id="output-empty">Press <strong>⚡ Execute Objection</strong> (or ⌘+Enter) to fire your Python script at the opponent's alibi!</p>
+            <p class="output-empty" id="output-empty">Run your code to see what it prints.</p>
+            <pre class="stdout-box hidden" id="stdout-box"></pre>
+            <div id="run-details"></div>
             <div class="achievement-card hidden" id="achievement-card"></div>
             <div id="plots-container"></div>
             <div id="tables-container"></div>
-            <pre class="stdout-box hidden" id="stdout-box"></pre>
             <div class="error-box hidden" id="error-box"></div>
           </div>
         </div>
+        <!-- Single-Voice AI Coach & Hint Bar -->
+        <div class="voice-coach" id="voice-coach" data-state="idle">
+          <div class="voice-status-row">
+            <img src="/img/pip.png" alt="AI Coach" class="pip-mini-avatar" />
+            <span class="voice-orb" id="voice-orb"></span>
+            <p class="coach-text" id="coach-text">
+              Live syntax check is active. Click Read Mission anytime to hear the full instructions aloud.
+            </p>
+          </div>
+          <div class="voice-actions">
+            <button id="read-tip-btn" class="secondary-btn" type="button">🔊 Read Tip</button>
+            <button id="hint-btn" class="secondary-btn" type="button">💡 Hint</button>
+          </div>
+          <pre id="hint-reference" class="example-snippet hidden"></pre>
+        </div>
+        <div id="case-decision"></div>
+        <button class="secondary-btn" type="button" id="open-board">Open evidence board</button>
       </section>
     </div>
   </main>
@@ -238,6 +254,7 @@
     </div>
   </section>
 
+  <script src="/investigation.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

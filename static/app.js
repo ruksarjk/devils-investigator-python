@@ -22,7 +22,10 @@ const state = {
   tracks: [],
   quests: [],
   upgrades: [],
-  activeQuestId: "py-1",
+  activeQuestId: null,
+  findings: new Set(),
+  wireLog: {},
+  resumed: false,
   completedQuests: new Set(),
   purchasedUpgrades: new Set(),
   seenDemos: new Set(),
@@ -259,7 +262,7 @@ function stopSpeech() {
   }
 }
 
-async function speakText(rawText, triggerBtn = null, { force = false } = {}) {
+async function speakText(rawText, triggerBtn = null) {
   const clean = String(rawText || "")
     .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF✓]/gu, " ")
     .replace(/\s+/g, " ")
@@ -271,13 +274,7 @@ async function speakText(rawText, triggerBtn = null, { force = false } = {}) {
     return;
   }
 
-  if (!force && !state.voiceEnabled) return;
-
-  if (force && !state.voiceEnabled) {
-    state.voiceEnabled = true;
-    el.voiceToggleBtn.textContent = "🔊 Voice: ON";
-    el.voiceToggleBtn.classList.add("on");
-  }
+  if (!state.voiceEnabled) return;
 
   stopSpeech();
   const myId = state.speechRunId;
@@ -323,7 +320,7 @@ function buildVisibleMissionSpeech() {
     li.textContent.replace(/^\s*(?:✓|\d+)\s*/, "").trim()
   );
   const parts = [
-    el.lessonTitle.textContent,
+    document.getElementById("objective-text").textContent,
     el.weaponTitle.textContent,
     el.weaponExplain.textContent,
     el.storyBeat.textContent,
@@ -358,16 +355,65 @@ function computeCashAndStats() {
   return { availableCash: Math.max(0, earned - spent), earned, swagger, tech, clout };
 }
 
-function persistProgress() {
-  fetch("/api/progress", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      completed_quests: Array.from(state.completedQuests),
-      purchased_upgrades: Array.from(state.purchasedUpgrades),
-      saved_code: state.savedCode,
-    }),
-  }).catch(() => {});
+const pendingKey = "investigator.pending.v1";
+let pendingSave = null;
+let saving = false;
+let saveTimer;
+
+function persistProgress(draft = {}) {
+  pendingSave = {
+    merge_progress: true,
+    active_quest: state.activeQuestId,
+    completed_quests: [...state.completedQuests],
+    purchased_upgrades: [...state.purchasedUpgrades],
+    findings: [...state.findings],
+    saved_code: { ...pendingSave?.saved_code, ...draft },
+  };
+  // Keep unacknowledged edits through an immediate refresh, including empty drafts.
+  sessionStorage.setItem(pendingKey, JSON.stringify(pendingSave));
+  document.getElementById("save-state").textContent = "Saving…";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushProgress, 350);
+}
+
+async function flushProgress() {
+  if (!pendingSave || saving) return;
+  saving = true;
+  const snapshot = pendingSave;
+  let retry = false;
+  try {
+    const res = await fetch("/api/progress", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(snapshot),
+    });
+    if (!res.ok) throw new Error("Save failed");
+    if (pendingSave === snapshot) {
+      pendingSave = null;
+      sessionStorage.removeItem(pendingKey);
+      document.getElementById("save-state").textContent = "Saved";
+    }
+  } catch {
+    retry = true;
+    document.getElementById("save-state").textContent = "Save pending · retrying";
+  } finally {
+    saving = false;
+    if (pendingSave) {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(flushProgress, retry ? 2500 : 0);
+    }
+  }
+}
+
+function recordEdit() {
+  if (state.turnPhase !== "player") return;
+  const id = state.activeQuestId;
+  state.savedCode[id] = el.codeEditor.value;
+  persistProgress({ [id]: el.codeEditor.value });
+  if (getQuest().checks_on_run) {
+    renderSteps(getQuest());
+    renderCredibilityAndTargets(getQuest(), [], state.completedQuests.has(id));
+    document.getElementById("run-details").replaceChildren();
+  }
 }
 
 function cancelDemoAnimation() {
@@ -380,10 +426,10 @@ function cancelDemoAnimation() {
 
 function shouldAutoPlayDemo(quest) {
   return (
-    Boolean(quest && quest.demo_code) &&
+    Boolean(quest && quest.demo_code) && quest.number > 2 &&
     !state.completedQuests.has(quest.id) &&
     !state.seenDemos.has(quest.id) &&
-    !state.savedCode[quest.id]
+    !(quest.id in state.savedCode)
   );
 }
 
@@ -409,6 +455,8 @@ function switchTab(tabName, { animateArena = false } = {}) {
   } else if (tabName === "arena") {
     const q = getQuest();
     if (q) {
+      state.resumed = true;
+      persistProgress();
       if (shouldAutoPlayDemo(q)) {
         startPipLiveDemo(q, { playAudio: animateArena });
       } else {
@@ -426,16 +474,18 @@ function updateScoreboard() {
   el.cluesPill.textContent = `${state.completedQuests.size} / ${state.quests.length} Cases Won`;
   el.maxSwaggerLvl.textContent = Math.max(1, Math.floor(swagger / 10));
 
-  const nextTodo = state.quests.find((q) => !state.completedQuests.has(q.id)) || state.quests[0];
-  if (nextTodo) {
-    el.startGameTopBtn.textContent =
-      state.completedQuests.size > 0
-        ? `⚖️ Continue Case #${nextTodo.number} →`
-        : `⚖️ Enter Case #1 →`;
-  }
+  const next = continueQuest();
+  if (next) el.startGameTopBtn.textContent = !state.resumed && !state.completedQuests.size
+    ? "Investigate your first claim →" : "Continue Case " + next.number + " →";
+}
+
+function continueQuest() {
+  if (state.resumed && !state.completedQuests.has(state.activeQuestId)) return getQuest();
+  return state.quests.find(q => !state.completedQuests.has(q.id)) || getQuest();
 }
 
 function renderDocketGrid() {
+  renderEvidenceBoard();
   updateScoreboard();
   el.docketGrid.innerHTML = "";
   state.tracks.forEach((track) => {
@@ -539,7 +589,7 @@ function renderLessonSelect() {
     const opt = document.createElement("option");
     opt.value = q.id;
     const mark = state.completedQuests.has(q.id) ? "✓ " : "";
-    opt.textContent = `${mark}Case ${q.number}: ${q.case_title || q.title}`;
+    opt.textContent = mark + (q.case_title || q.title);
     el.lessonSelect.appendChild(opt);
   });
   el.lessonSelect.value = state.activeQuestId;
@@ -657,6 +707,8 @@ function startPipLiveDemo(quest, { playAudio = true } = {}) {
   el.turnText.textContent = "Watch the working example type & execute first...";
   el.turnActionBtn.textContent = "⏭️ Skip to My Turn →";
 
+  el.weaponBox.open = true;
+  renderPractice(quest);
   el.editorLabel.textContent = `Live Example (skill_${quest.number}_example.py)`;
   el.codeEditor.readOnly = true;
   el.editorBox.classList.add("demo-typing");
@@ -678,6 +730,12 @@ function startPipLiveDemo(quest, { playAudio = true } = {}) {
 
   const targetSrc = quest.demo_code || quest.example_code || "";
   let pos = 0;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.codeEditor.value = targetSrc;
+    updateGutter();
+    runPipDemoCode(quest, myDemoId, playAudio);
+    return;
+  }
   state.demoTimer = setInterval(() => {
     if (state.demoRunId !== myDemoId) {
       clearInterval(state.demoTimer);
@@ -703,41 +761,47 @@ function startPlayerTurn(quest) {
   state.prevDoneMoves = 0;
 
   el.turnBanner.dataset.phase = "player";
-  el.turnBadge.textContent = "⚡ STEP 2: YOUR TURN";
-  el.turnText.textContent = "Apply that same skill to write Move 1 & Move 2 below.";
-  el.turnActionBtn.textContent = "🎬 Replay Example";
+  el.turnBadge.textContent = "YOUR TURN";
+  el.turnText.textContent = "Edit the code and run it to collect evidence.";
+  el.turnActionBtn.textContent = "Watch example";
 
   const termPrefix = state.purchasedUpgrades.has("terminal") ? "Turbo Mainframe" : "Python Terminal";
   el.editorLabel.textContent = `${termPrefix} (case_${quest.number}.py)`;
 
+  el.weaponBox.open = false;
   el.codeEditor.readOnly = false;
   el.editorBox.classList.remove("demo-typing");
-  el.codeEditor.value = state.savedCode[quest.id] || quest.starter_code;
+  el.codeEditor.value = state.savedCode[quest.id] ?? quest.starter_code;
   updateGutter();
   highlightLine(null);
 
   clearOutput();
   el.outputEmpty.innerHTML =
-    "Press <strong>⚡ Execute Objection</strong> (or ⌘+Enter) to fire your Python script at the opponent's alibi!";
+    "Run your code to see what it prints.";
   el.runBtn.disabled = false;
-  el.runBtn.textContent = "⚡ Execute Objection (Run)";
+  el.runBtn.textContent = "Run Python";
   el.coachText.textContent =
-    "Live syntax check is active. Click Read Mission above to hear the full instructions aloud.";
+    "Pip checks your Python as you type. Ask for a hint whenever you need one.";
 
+  renderSteps(quest, state.completedQuests.has(quest.id) ? quest.substeps.map(() => true) : []);
   checkLiveCode("pause", { silent: true });
-  el.codeEditor.focus();
+  renderPractice(quest);
+  renderCaseDecision();
 }
 
 function selectLesson(questId, { animate = true } = {}) {
-  if (state.activeQuestId && state.turnPhase === "player" && el.codeEditor.value) {
-    state.savedCode[state.activeQuestId] = el.codeEditor.value;
-  }
   stopSpeech();
   cancelDemoAnimation();
   const quest = state.quests.find((q) => q.id === questId);
   if (!quest) return;
 
   state.activeQuestId = quest.id;
+  if (state.activeTab === "arena") persistProgress();
+  el.weaponBox.open = false;
+  document.getElementById("hint-reference").classList.add("hidden");
+  document.getElementById("objective-case").textContent = "Case " + quest.number + " / " + quest.weapon_category;
+  document.getElementById("objective-text").textContent = quest.title;
+  renderCaseDecision();
   state.lastSpokenIssueId = null;
   state.prevDoneMoves = 0;
   state.hintStage = 0;
@@ -745,7 +809,7 @@ function selectLesson(questId, { animate = true } = {}) {
   renderLessonSelect();
   el.lessonKicker.textContent = quest.case_title || `Case #${quest.number}`;
   el.bountyStake.textContent = `+$${Number(quest.bounty || 0).toLocaleString()} FEE`;
-  el.lessonTitle.textContent = quest.title;
+  el.lessonTitle.textContent = "Case notes";
 
   el.rivalName.textContent = quest.rival_name || "Opposing Witness";
   el.rivalTitle.textContent = quest.rival_title || "Suspect";
@@ -784,7 +848,7 @@ function selectLesson(questId, { animate = true } = {}) {
   } else {
     state.turnPhase = "player";
     el.codeEditor.readOnly = false;
-    el.codeEditor.value = state.savedCode[quest.id] || quest.starter_code;
+    el.codeEditor.value = state.savedCode[quest.id] ?? quest.starter_code;
     updateGutter();
     clearOutput();
   }
@@ -807,12 +871,14 @@ function highlightLine(lineNo) {
 }
 
 function insertAtCursor(text) {
+  if (el.codeEditor.readOnly) return;
   const start = el.codeEditor.selectionStart;
   const end = el.codeEditor.selectionEnd;
   const val = el.codeEditor.value;
   el.codeEditor.value = val.slice(0, start) + text + val.slice(end);
   el.codeEditor.selectionStart = el.codeEditor.selectionEnd = start + text.length;
   el.codeEditor.focus();
+  recordEdit();
   updateGutter();
   scheduleMonitor("pause");
 }
@@ -828,7 +894,7 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
   const quest = getQuest();
   if (!quest) return;
   const code = el.codeEditor.value;
-  state.savedCode[quest.id] = code;
+  const viewId = state.demoRunId;
 
   try {
     const res = await fetch("/api/monitor", {
@@ -843,7 +909,8 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
     });
     const data = await res.json();
 
-    if (Array.isArray(data.completed_substeps)) {
+    if (state.demoRunId !== viewId || code !== el.codeEditor.value) return;
+    if (!quest.checks_on_run && Array.isArray(data.completed_substeps)) {
       const doneNow = data.completed_substeps.filter(Boolean).length;
       if (!silent && doneNow > state.prevDoneMoves) {
         playSfx("target_lock", 0.75);
@@ -873,7 +940,7 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
       highlightLine(null);
       if (wasAlert && !silent) {
         el.voiceCoach.dataset.state = "idle";
-        el.coachText.textContent = "Target locked cleanly! Press Execute Objection to shatter their alibi.";
+        el.coachText.textContent = "Your edit is ready to try. Run Python to check the result.";
       }
     }
   } catch (_) {}
@@ -882,6 +949,9 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
 // ---------------- EXECUTE OBJECTION (RUN CODE) ----------------
 
 function clearOutput() {
+  el.nextLessonCta.classList.add("hidden");
+  el.shopShortcutBtn.classList.add("hidden");
+  document.getElementById("run-details").replaceChildren();
   el.outputEmpty.classList.remove("hidden");
   el.achievementCard.classList.add("hidden");
   el.stdoutBox.classList.add("hidden");
@@ -896,6 +966,9 @@ async function runCode() {
     startPlayerTurn(quest);
     return;
   }
+  if (el.runBtn.disabled) return;
+  const viewId = state.demoRunId;
+  const submitted = el.codeEditor.value;
   stopSpeech();
   el.runBtn.disabled = true;
   el.runBtn.textContent = "Cross-Examining...";
@@ -906,9 +979,22 @@ async function runCode() {
     const res = await fetch("/api/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: el.codeEditor.value, quest_id: quest.id }),
+      body: JSON.stringify({ code: submitted, quest_id: quest.id }),
     });
     const data = await res.json();
+
+    if (viewId !== state.demoRunId) return;
+    if (submitted !== el.codeEditor.value) {
+      el.outputEmpty.textContent = "Your code changed. Run again to check this version.";
+      el.outputEmpty.classList.remove("hidden");
+      return;
+    }
+    renderRunDetails(data);
+    if (quest.checks_on_run) {
+      const checked = (data.subject_checks || []).map(example => example.passed);
+      renderSteps(quest, checked);
+      renderCredibilityAndTargets(quest, checked);
+    }
 
     if (data.stdout && data.stdout.trim()) {
       el.stdoutBox.textContent = data.stdout.trimEnd();
@@ -928,7 +1014,10 @@ async function runCode() {
       renderTables(data.tables || []);
 
       if (data.quest_passed) {
+        const firstWin = !state.completedQuests.has(quest.id);
         state.completedQuests.add(quest.id);
+        renderPractice(quest);
+        renderCaseDecision();
         persistProgress();
         renderLessonSelect();
         renderSteps(quest, quest.substeps.map(() => true));
@@ -943,7 +1032,7 @@ async function runCode() {
         el.achievementCard.innerHTML = `
           <div class="achievement-top">
             <span>⚖️ VERDICT: ${formatCode(quest.badge_title || "Alibi Shattered")}</span>
-            <span class="achievement-bounty">+$${Number(quest.bounty || 0).toLocaleString()} Bonus Check</span>
+            <span class="achievement-bounty">${firstWin ? "+$" + Number(quest.bounty || 0).toLocaleString() + " Bonus Check" : "Case reviewed"}</span>
           </div>
           <p class="achievement-clue">${formatCode(verdictMsg)}</p>
         `;
@@ -969,12 +1058,21 @@ async function runCode() {
       } else {
         el.voiceCoach.dataset.state = "idle";
         el.coachText.innerHTML = formatCode(data.coach_message);
+        el.errorBox.textContent = data.coach_message;
+        el.errorBox.classList.remove("hidden");
         playSfx("alert_nudge", 0.75);
       }
     }
+  } catch {
+    if (viewId === state.demoRunId) {
+      el.errorBox.textContent = "The runner could not answer. Run your code again.";
+      el.errorBox.classList.remove("hidden");
+    }
   } finally {
-    el.runBtn.disabled = false;
-    el.runBtn.textContent = "⚡ Execute Objection (Run)";
+    if (viewId === state.demoRunId) {
+      el.runBtn.disabled = false;
+      el.runBtn.textContent = "Run Python";
+    }
   }
 }
 
@@ -1011,7 +1109,25 @@ function renderTables(tables) {
 
 // ---------------- EVENTS ----------------
 
+function renderSoundPreference() {
+  el.voiceToggleBtn.textContent = state.voiceEnabled ? "Sound on" : "Sound muted";
+  el.voiceToggleBtn.setAttribute("aria-pressed", String(state.voiceEnabled));
+  el.voiceToggleBtn.classList.toggle("on", state.voiceEnabled);
+  for (const btn of [el.bgmToggleBtn, el.speakBtn, el.readTipBtn, el.narrateStoryBtn]) {
+    btn.disabled = !state.voiceEnabled;
+  }
+}
+
 function bindEvents() {
+  document.getElementById("open-board").onclick = () => {
+    switchTab("docket");
+    const board = document.getElementById("evidence-board");
+    board.open = true;
+    board.querySelector("summary").focus();
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushProgress();
+  });
   el.tabDocket.onclick = () => switchTab("docket");
   el.tabArena.onclick = () => switchTab("arena", { animateArena: true });
   el.tabPenthouse.onclick = () => switchTab("penthouse");
@@ -1019,9 +1135,10 @@ function bindEvents() {
 
   el.voiceToggleBtn.onclick = () => {
     state.voiceEnabled = !state.voiceEnabled;
-    el.voiceToggleBtn.textContent = state.voiceEnabled ? "🔊 Voice: ON" : "🔇 Voice: OFF";
-    el.voiceToggleBtn.classList.toggle("on", state.voiceEnabled);
+    localStorage.setItem("investigator.muted", String(!state.voiceEnabled));
+    renderSoundPreference();
     if (!state.voiceEnabled) {
+      if (state.bgmEnabled) setGrooveEnabled(false);
       stopSpeech();
     }
   };
@@ -1031,19 +1148,19 @@ function bindEvents() {
   };
 
   el.narrateStoryBtn.onclick = () => {
-    speakText(el.docketBriefText.textContent, el.narrateStoryBtn, { force: true });
+    speakText(el.docketBriefText.textContent, el.narrateStoryBtn);
   };
 
   el.speakBtn.onclick = () => {
-    speakText(buildVisibleMissionSpeech(), el.speakBtn, { force: true });
+    speakText(buildVisibleMissionSpeech(), el.speakBtn);
   };
 
   el.readTipBtn.onclick = () => {
-    speakText(el.coachText.textContent, el.readTipBtn, { force: true });
+    speakText(el.coachText.textContent, el.readTipBtn);
   };
 
   el.startGameTopBtn.onclick = () => {
-    const nextTodo = state.quests.find((q) => !state.completedQuests.has(q.id)) || state.quests[0];
+    const nextTodo = continueQuest();
     if (nextTodo) selectLesson(nextTodo.id, { animate: false });
     switchTab("arena", { animateArena: true });
   };
@@ -1054,11 +1171,7 @@ function bindEvents() {
       runCode();
       return;
     }
-    if (e.key === "Tab") {
-      e.preventDefault();
-      insertAtCursor("    ");
-      return;
-    }
+    if (el.codeEditor.readOnly) return;
     if (e.key === "Enter") {
       const pos = el.codeEditor.selectionStart;
       const currentLine = el.codeEditor.value.slice(0, pos).split("\n").pop() || "";
@@ -1071,6 +1184,7 @@ function bindEvents() {
   });
 
   el.codeEditor.addEventListener("input", () => {
+    recordEdit();
     updateGutter();
     scheduleMonitor("pause");
   });
@@ -1083,7 +1197,6 @@ function bindEvents() {
     const q = getQuest();
     if (!q) return;
     if (state.turnPhase === "player") {
-      if (el.codeEditor.value) state.savedCode[q.id] = el.codeEditor.value;
       startPipLiveDemo(q, { playAudio: true });
     } else {
       startPlayerTurn(q);
@@ -1095,22 +1208,15 @@ function bindEvents() {
     if (state.turnPhase !== "player") {
       startPlayerTurn(q);
     }
-    if (state.hintStage === 0) {
-      state.hintStage = 1;
-      el.hintBtn.textContent = "✨ Show Code";
-      el.coachText.innerHTML = formatCode(q.hints.nudge);
-      if (state.voiceEnabled) {
-        speakText(el.coachText.textContent, el.readTipBtn);
-      }
-    } else {
-      state.hintStage = 0;
-      el.hintBtn.textContent = "💡 Hint";
-      el.codeEditor.value = q.solution || q.starter_code.trimEnd() + "\n" + q.hints.next_line + "\n";
-      updateGutter();
-      checkLiveCode("pause", { silent: true });
-      el.coachText.textContent = "Solution loaded into your terminal. Press Execute Objection to run it.";
-      playSfx("target_lock", 0.8);
-    }
+    const reference = document.getElementById("hint-reference");
+    state.hintStage = state.hintStage % 3 + 1;
+    const stage = state.hintStage;
+    el.coachText.textContent = stage === 1 ? q.hints.nudge
+      : stage === 2 ? "Fill in the missing piece in this outline." : "Compare this solution with your own attempt.";
+    reference.textContent = stage === 2 ? q.hints.skeleton : stage === 3 ? q.solution : "";
+    reference.classList.toggle("hidden", stage === 1);
+    el.hintBtn.textContent = ["", "Show outline", "Compare solution", "Hint again"][stage];
+    if (state.voiceEnabled) speakText(el.coachText.textContent, el.readTipBtn);
   };
 
   el.runBtn.onclick = runCode;
@@ -1118,6 +1224,7 @@ function bindEvents() {
     const q = getQuest();
     delete state.savedCode[q.id];
     startPlayerTurn(q);
+    recordEdit();
   };
 
   el.lessonSelect.onchange = (e) => selectLesson(e.target.value, { animate: true });
@@ -1143,15 +1250,24 @@ async function init() {
   ]);
   const curr = await currRes.json();
   const prog = await progRes.json();
+  pendingSave = JSON.parse(sessionStorage.getItem(pendingKey) || "null");
+  const pending = pendingSave || {};
+  state.voiceEnabled = localStorage.getItem("investigator.muted") !== "true";
+  renderSoundPreference();
+  const wire = curr.datasets["treasury_wire_log.csv"];
+  state.wireLog = Object.fromEntries(wire.columns.map((key, i) => [key, wire.rows[0][i]]));
 
   state.tracks = curr.tracks || [];
   state.quests = curr.quests || [];
   state.upgrades = curr.upgrades || [];
-  state.completedQuests = new Set(prog.completed_quests || []);
-  state.purchasedUpgrades = new Set(prog.purchased_upgrades || []);
-  state.savedCode = prog.saved_code || {};
+  state.completedQuests = new Set([...(prog.completed_quests || []), ...(pending.completed_quests || [])]);
+  state.purchasedUpgrades = new Set([...(prog.purchased_upgrades || []), ...(pending.purchased_upgrades || [])]);
+  state.savedCode = { ...prog.saved_code, ...pending.saved_code };
+  state.findings = new Set([...(prog.findings || []), ...(pending.findings || [])]);
+  const resumed = state.quests.find(q => q.id === (pending.active_quest || prog.active_quest));
+  state.resumed = Boolean(resumed);
 
-  const firstTodo = state.quests.find((q) => !state.completedQuests.has(q.id)) || state.quests[0];
+  const firstTodo = resumed || state.quests.find((q) => !state.completedQuests.has(q.id)) || state.quests[0];
   if (firstTodo) {
     selectLesson(firstTodo.id, { animate: false });
   }
@@ -1159,7 +1275,7 @@ async function init() {
   renderDocketGrid();
   renderPenthouse();
 
-  if (state.completedQuests.size === 0) {
+  if (!resumed && state.completedQuests.size === 0) {
     switchTab("docket");
   } else {
     switchTab("arena", { animateArena: false });
