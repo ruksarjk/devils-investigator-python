@@ -329,17 +329,16 @@ body {
 }
 
 .panel-voice-btn {
-  position: absolute;
-  top: 9px;
-  right: 9px;
-  background: rgba(12, 10, 24, 0.9);
+  margin-top: 4px;
+  background: rgba(12, 10, 24, 0.92);
   color: #f1f5f9;
   border: 1px solid var(--border);
   border-radius: 99px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   font-size: 0.7rem;
   font-weight: 700;
   cursor: pointer;
+  align-self: flex-start;
 }
 
 .panel-voice-btn:hover {
@@ -348,8 +347,15 @@ body {
 
 .cast-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+}
+
+.cast-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
 .cast-portrait {
