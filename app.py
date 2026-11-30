@@ -820,6 +820,8 @@ def _prewarm_voices():
         for q in payload.get("quests", [])[:2]:
             warm_blocks.extend([
                 q.get("title", ""),
+                q.get("insurance_title", ""),
+                q.get("insurance_explain", ""),
                 q.get("weapon_name", ""),
                 q.get("weapon_explain", ""),
                 q.get("story_beat", ""),

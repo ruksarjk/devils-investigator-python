@@ -14,7 +14,7 @@ const RIVAL_PORTRAITS = {
 
 const DEFAULT_BTN_LABELS = {
   "narrate-story-btn": "🔊 Read Briefing",
-  "speak-btn": "🔊 Read Mission",
+  "speak-btn": "🔊 Read Lesson",
   "read-tip-btn": "🔊 Read Tip",
 };
 
@@ -90,6 +90,10 @@ const el = {
 
   lessonTitle: document.getElementById("lesson-title"),
   speakBtn: document.getElementById("speak-btn"),
+  insuranceBox: document.getElementById("insurance-box"),
+  insuranceTopic: document.getElementById("insurance-topic"),
+  insuranceTitle: document.getElementById("insurance-title"),
+  insuranceExplain: document.getElementById("insurance-explain"),
   weaponBox: document.getElementById("weapon-box"),
   weaponCategory: document.getElementById("weapon-category"),
   weaponTitle: document.getElementById("weapon-title"),
@@ -321,6 +325,8 @@ function buildVisibleMissionSpeech() {
   );
   const parts = [
     document.getElementById("objective-text").textContent,
+    el.insuranceTitle.textContent,
+    el.insuranceExplain.textContent,
     el.weaponTitle.textContent,
     el.weaponExplain.textContent,
     el.storyBeat.textContent,
@@ -505,7 +511,10 @@ function renderDocketGrid() {
                 <span>+$${Number(q.bounty || 0).toLocaleString()}</span>
               </div>
               <div class="docket-card-title">${q.case_title || q.title}</div>
-              <div class="docket-card-skill">⚔️ ${q.weapon_category}</div>
+              <div class="docket-card-tags">
+                <span class="docket-ins-tag">🛡️ ${q.insurance_topic || "Insurance 101"}</span>
+                <span class="docket-py-tag">⚔️ ${q.weapon_category}</span>
+              </div>
             </div>
           </button>
         `;
@@ -822,6 +831,10 @@ function selectLesson(questId, { animate = true } = {}) {
   el.rivalTitle.textContent = quest.rival_title || "Suspect";
   el.rivalImg.src = RIVAL_PORTRAITS[quest.rival_key] || "/img/vance.png";
   el.damagePopup.classList.add("hidden");
+
+  el.insuranceTopic.textContent = `🛡️ ${quest.insurance_topic || "Insurance Concept"}`;
+  el.insuranceTitle.textContent = quest.insurance_title || "Insurance Briefing";
+  el.insuranceExplain.innerHTML = formatCode(quest.insurance_explain || "");
 
   el.weaponCategory.textContent = `⚔️ ${quest.weapon_category || "Python Skill"}`;
   el.weaponTitle.textContent = quest.weapon_name || quest.title;

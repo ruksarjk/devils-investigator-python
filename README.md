@@ -14,6 +14,8 @@ Open the address printed in the terminal (usually `http://127.0.0.1:8766`) and c
 
 ## Highlights
 
+- **Insurance 101:** Each case pairs a short insurance briefing with its Python exercise. Choose **Read Lesson** to hear both.
+
 - **Single Natural American AI Narrator & Courtroom SFX:** Clutter-free layout with one consistent studio-clear American AI voice (`Kokoro-82M` flagship `sid=0` neural voice) that reads any Case Docket briefing, Mission instruction, or Hint word-for-word on demand, paired with courtroom **Gavel Slams**, **Target Locks**, **Cash Cha-Chings**, and an optional **1980s Synth Groove**.
 - **Guided practice:** Check two fresh subjects in Case 1 and step through a working inbox loop in Case 2. Later cases open with a runnable example. Hints and reference solutions leave the editor available for your attempt.
 - **Evidence board:** Revisit discoveries on the docket, request the Treasury wire log, and present the records to Chief Mei Lin.

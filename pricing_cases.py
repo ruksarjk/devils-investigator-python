@@ -6,7 +6,7 @@ QUOTE_COLUMNS = ["Quote_Ref", "Version", "Offer", "Sale"]
 PORTFOLIO_COLUMNS = ["Cover", "Policy_Years", "Claim_Count", "Incurred_GBP", "Earned_Premium_GBP"]
 
 
-def desk_case(number, *, code_id, title, story, skill, explanation, demo, narration,
+def desk_case(number, *, code_id, title, story, insurance, skill, explanation, demo, narration,
               inputs, signature, calculation, report, nudge, outline, examples, output,
               finding, dataset=None, columns=()):
     """Give each briefing the same runnable worksheet, hints and checked scenarios."""
@@ -18,6 +18,8 @@ def desk_case(number, *, code_id, title, story, skill, explanation, demo, narrat
         "case_title": f"Case #{number}: {title}", "title": title,
         "rival_key": "mei", "rival_name": "Chief Mei Lin", "rival_title": "Briefing sponsor",
         "badge_title": title, "xp": 25000, "bounty": 25000, "alibi_hp": 100,
+        "insurance_topic": skill, "insurance_title": "Insurance 101: " + skill,
+        "insurance_explain": insurance,
         "story_beat": story, "clue_unlocked": finding, "est_time": "3 min",
         "weapon_category": skill, "weapon_name": signature.split("(")[0],
         "weapon_explain": explanation, "voice_script": explanation,
@@ -40,6 +42,7 @@ PRICING_CASES = [
         13, code_id="desk-quotes", title="How many quotes turned into sales?",
         story="Monday at the motor pricing desk. Max opens seven rows from a comparison website. "
               "Mei asks how often a quote led to a sale. One shopper can revise a quote or see two offers under one reference.",
+        insurance="A comparison site can request multiple prices within one shopping journey. Quote-to-sale conversion uses the number of journeys that bought cover divided by all quoted journeys.",
         skill="Sets and conversion", explanation="Each row records one version and offer. A quote reference identifies the whole journey. "
             "Count distinct sold references and divide by distinct quoted references. Multiply by 100 for a percentage. "
             "The worksheet supplies both lists. Inside the function, return the percentage.",
@@ -60,6 +63,7 @@ PRICING_CASES = [
         14, code_id="desk-burn", title="What does one year of claims cost?",
         story="The underwriter needs a claims allowance for the same motor product. Mei gives Max a year's experience. "
               "The file includes the cost of claims already paid and amounts still expected on open claims.",
+        insurance="Frequency measures how often claims happen per insured year. Severity measures the average cost when one happens. Together they describe the claims allowance before expenses.",
         skill="Frequency and severity", explanation="Exposure measures time insured. Two six-month policies make one policy-year. "
             "Frequency is claims divided by policy-years. Severity is incurred cost divided by claims. Multiply them for expected claims cost per policy-year. "
             "The worksheet uses a book with positive exposure and at least one claim.",
@@ -80,6 +84,7 @@ PRICING_CASES = [
         15, code_id="desk-retail", title="Which offer earns more per quote?",
         story="Retail adds a fictional £76 servicing allowance to the £224 annual claims estimate. Two one-year offers are on the table. "
               "Mei wants a first-year comparison before choosing an offer to test.",
+        insurance="A higher premium can earn more on each sale while attracting fewer buyers. Expected profit per quote combines both effects over the same time horizon.",
         skill="Margin and conversion", explanation="Price minus cost gives the margin on one sale. Multiply by the chance of sale "
             "to get expected profit for each quote offered. A probability of 0.12 means twelve sales per hundred quotes. "
             "These are illustrative offers and assumed conversion rates.",
@@ -98,6 +103,7 @@ PRICING_CASES = [
         16, code_id="desk-cut", title="What does the portfolio average hide?",
         story="Ahead of the motor trading meeting, Mei asks Max to group the book by cover. Each row in the extract is already one cover segment. "
               "Calculate the overall loss ratio, then decide which segment merits a closer look.",
+        insurance="A portfolio combines covers of different sizes. Divide total incurred claims by total earned premium to give each pound of premium equal weight.",
         skill="Weighted loss ratio", explanation="Earned premium is the premium for cover already provided. Loss ratio is incurred claims divided by earned premium. "
             "Pool the pounds across segments before dividing. If total earned premium is zero, return None because the ratio is undefined.",
         demo="losses = [120, 30]\npremiums = [300, 50]\nprint(round(100 * sum(losses) / sum(premiums), 1))",

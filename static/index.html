@@ -108,11 +108,20 @@
 
     <!-- Two-Column Tactical Coding Workspace -->
     <div class="workspace">
-      <!-- Left Column: Step 1 Equip Weapon (Concept) -> Step 2 Tactical Coding Moves -->
+      <!-- Left Column: Insurance Concept -> Python Weapon -> Tactical Coding Moves -->
       <section class="card task-card" aria-label="Skill and Moves">
         <div class="lesson-title-row">
           <h1 class="lesson-title" id="lesson-title">Loading...</h1>
-          <button id="speak-btn" class="speak-btn" type="button">🔊 Read Mission</button>
+          <button id="speak-btn" class="speak-btn" type="button">🔊 Read Lesson</button>
+        </div>
+
+        <!-- PART 1: REAL-WORLD INSURANCE CONCEPT -->
+        <div class="insurance-box" id="insurance-box">
+          <div class="weapon-header">
+            <span class="insurance-pill" id="insurance-topic">🛡️ Insurance Concept</span>
+            <strong class="insurance-title" id="insurance-title">Insurance 101</strong>
+          </div>
+          <p class="weapon-explain" id="insurance-explain"></p>
         </div>
 
         <!-- STEP 1: EQUIP WEAPON / SKILL FIRST -->
@@ -206,7 +215,7 @@
             <img src="/img/pip.png" alt="AI Coach" class="pip-mini-avatar" />
             <span class="voice-orb" id="voice-orb"></span>
             <p class="coach-text" id="coach-text">
-              Live syntax check is active. Click Read Mission anytime to hear the full instructions aloud.
+              Live syntax check is active. Choose Read Lesson to hear the insurance concept and Python exercise.
             </p>
           </div>
           <div class="voice-actions">
