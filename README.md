@@ -10,11 +10,11 @@ With Python 3 installed, open a terminal in this folder and run:
 python3 app.py
 ```
 
-Open the address printed in the terminal (usually `http://127.0.0.1:8766`) and choose **Investigate your first claim**. Predict what the two-line program prints, run it, then change the search to catch the invoice. You can play with sound muted. For optional neural narration on macOS, run `./setup_voices.sh` and launch with `.venv/bin/python3 app.py`.
+Open the address printed in the terminal (usually `http://127.0.0.1:8766`) and choose **Investigate your first claim**. Read the email example, reveal what Python prints, then choose **Try the case** to check the invoice yourself. You can play with sound muted. For optional neural narration on macOS, run `./setup_voices.sh` and launch with `.venv/bin/python3 app.py`.
 
 ## Highlights
 
-- **Insurance 101:** Each case pairs a short insurance briefing with its Python exercise. Open **Case notes and tools** to read both.
+- **Concept introductions:** Each new case introduces the insurance problem and shows a small Python example with an output you can reveal. Choose **Review concept** from the worksheet to return to the example while you work.
 
 - **Single Natural American AI Narrator & Courtroom SFX:** Clutter-free layout with one consistent studio-clear American AI voice (`Kokoro-82M` flagship `sid=0` neural voice) that reads any Case Docket briefing, Mission instruction, or Hint word-for-word on demand, paired with courtroom **Gavel Slams**, **Target Locks**, **Cash Cha-Chings**, and an optional **1980s Synth Groove**.
 - **Guided practice:** Check two fresh subjects in Case 1 and step through a working inbox loop in Case 2. Choose **See an example** for a runnable demonstration. Hints and reference solutions leave the editor available for your attempt.

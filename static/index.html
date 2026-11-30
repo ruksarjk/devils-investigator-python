@@ -76,14 +76,29 @@
 
   <!-- ==================== TAB 2: SHOWDOWN ARENA (CLEAN FACE-OFF + CODE) ==================== -->
   <main class="arena-screen hidden" id="mission-screen" aria-label="Showdown Arena">
-    <!-- Top Tactical Face-Off Strip: Max Sterling VS Rival + Credibility HP Bar (Zero Dialogue Clutter) -->
-    <!-- Two-Column Tactical Coding Workspace -->
-    <div class="workspace">
+    <section id="lesson-intro" class="card editor-card concept-card" aria-labelledby="concept-title" hidden>
+      <span id="concept-case" class="retro-kicker"></span>
+      <h1 id="concept-title" tabindex="-1"></h1>
+      <p id="concept-context"></p>
+      <p id="concept-explanation"></p>
+      <figure>
+        <figcaption>Worked example</figcaption>
+        <pre><code id="concept-code"></code></pre>
+        <details id="concept-result">
+          <summary>What does Python print?</summary>
+          <pre><samp id="concept-output"></samp></pre>
+          <p id="concept-takeaway"></p>
+        </details>
+      </figure>
+      <button id="try-case" class="run-btn" type="button">Try the case →</button>
+    </section>
+    <div class="workspace" id="case-workspace" hidden>
       <!-- Left Column: Insurance Concept -> Python Weapon -> Tactical Coding Moves -->
       <!-- Right Column: Python Attack Terminal & Verdict Evidence -->
       <section class="card editor-card" aria-label="Python Terminal">
         <div class="current-objective"><span id="objective-case" class="retro-kicker"></span>
-          <h1 id="objective-text"></h1>
+          <h1 id="objective-text" tabindex="-1"></h1>
+          <button id="review-concept" class="concept-link" type="button">Review concept</button>
         </div>
         <div id="practice-prompt" class="practice-prompt" aria-live="polite"></div>
         <!-- 2-Turn Guided Flow Banner: Step 1 Watch Live Example -> Step 2 Player's Turn -->

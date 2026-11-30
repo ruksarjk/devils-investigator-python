@@ -7,6 +7,7 @@ and lets your Python code blast the fraudster's Credibility HP to zero for big b
 that upgrades your 1980s Penthouse Office!
 """
 
+from lesson_intros import LESSON_INTROS
 from pricing_cases import PRICING_CASES
 
 TRACKS = [
@@ -1358,6 +1359,7 @@ def get_curriculum_payload():
             "est_time": q["est_time"],
             "case_title": q.get("case_title", q["title"]),
             "title": q["title"],
+            "intro": LESSON_INTROS[q["id"]],
             "insurance_topic": q.get("insurance_topic", "Insurance Analytics"),
             "insurance_title": q.get("insurance_title", ""),
             "insurance_explain": q.get("insurance_explain", ""),

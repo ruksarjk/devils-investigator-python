@@ -28,7 +28,7 @@ function renderPractice(quest) {
   if (state.turnPhase !== "player") return;
   if (quest.id === "py-1") {
     if (!state.completedQuests.has(quest.id)) {
-      addText(panel, 'Will lowercase "suspicious" match the capital S in the email? Run the code to find out.');
+      addText(panel, 'Run the starter code. Then change the search to check a lowercase copy of the subject, so it also finds “Suspicious”.');
     }
   } else if (!state.completedQuests.has(quest.id)) {
     addText(panel, quest.id === "py-2" ? 'Change the search word from "policy" to "fraud". Run the loop to see which emails match.' :

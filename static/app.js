@@ -27,6 +27,7 @@ const state = {
   wireLog: {},
   resumed: false,
   completedQuests: new Set(),
+  startedLessons: new Set(),
   purchasedUpgrades: new Set(),
   savedCode: {},
   activeTab: "docket",
@@ -59,6 +60,8 @@ const el = {
 
   docketScreen: document.getElementById("docket-screen"),
   missionScreen: document.getElementById("mission-screen"),
+  intro: document.getElementById("lesson-intro"),
+  workspace: document.getElementById("case-workspace"),
   penthouseScreen: document.getElementById("penthouse-screen"),
   missionNav: document.getElementById("mission-nav"),
 
@@ -454,7 +457,7 @@ function switchTab(tabName) {
     if (q) {
       state.resumed = true;
       persistProgress();
-      startPlayerTurn(q);
+      openLesson(q);
     }
   }
 }
@@ -757,7 +760,34 @@ function startPipLiveDemo(quest, { playAudio = true } = {}) {
   }, 24);
 }
 
+function showConcept(quest) {
+  const intro = quest.intro;
+  document.getElementById("concept-case").textContent = `Case ${quest.number} / Before you code`;
+  document.getElementById("concept-title").textContent = intro.title;
+  document.getElementById("concept-context").textContent = intro.context;
+  document.getElementById("concept-explanation").innerHTML = formatCode(intro.explanation);
+  document.getElementById("concept-code").textContent = intro.code;
+  document.getElementById("concept-output").textContent = intro.output;
+  document.getElementById("concept-takeaway").innerHTML = formatCode(intro.takeaway);
+  document.getElementById("concept-result").open = false;
+  document.getElementById("try-case").textContent = state.turnPhase === "intro" ? "Try the case →" : "Back to the case →";
+  el.workspace.hidden = true;
+  el.intro.hidden = false;
+  document.getElementById("concept-title").focus();
+}
+
+function openLesson(quest) {
+  if (state.startedLessons.has(quest.id) || state.completedQuests.has(quest.id) || Object.hasOwn(state.savedCode, quest.id)) {
+    startPlayerTurn(quest);
+    return;
+  }
+  state.turnPhase = "intro";
+  showConcept(quest);
+}
+
 function startPlayerTurn(quest) {
+  el.intro.hidden = true;
+  el.workspace.hidden = false;
   stopSpeech();
   cancelDemoAnimation();
   state.turnPhase = "player";
@@ -802,6 +832,7 @@ function selectLesson(questId) {
   if (!quest) return;
 
   state.activeQuestId = quest.id;
+  document.getElementById("game-menu").open = false;
   if (state.activeTab === "arena") persistProgress();
   el.weaponBox.open = false;
   document.getElementById("hint-reference").classList.add("hidden");
@@ -851,7 +882,7 @@ function selectLesson(questId) {
   el.voiceCoach.dataset.state = "idle";
 
   if (state.activeTab === "arena") {
-    startPlayerTurn(quest);
+    openLesson(quest);
   } else {
     state.turnPhase = "player";
     el.codeEditor.readOnly = false;
@@ -1141,6 +1172,20 @@ function renderSoundPreference() {
 }
 
 function bindEvents() {
+  document.getElementById("try-case").onclick = () => {
+    if (state.turnPhase === "intro") {
+      state.startedLessons.add(state.activeQuestId);
+      startPlayerTurn(getQuest());
+    } else {
+      el.intro.hidden = true;
+      el.workspace.hidden = false;
+    }
+    document.getElementById("objective-text").focus();
+  };
+  document.getElementById("review-concept").onclick = () => {
+    stopSpeech();
+    showConcept(getQuest());
+  };
   document.getElementById("open-board").onclick = () => {
     switchTab("docket");
     const board = document.getElementById("evidence-board");

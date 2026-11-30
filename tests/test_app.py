@@ -17,6 +17,15 @@ from kokoro_helper import build_enriched_lexicon, normalize_for_kokoro
 
 
 class FocusPyTestSuite(unittest.TestCase):
+    def test_intro_examples_match_the_output_shown_to_learners(self):
+        _, _, body = handle_api_request("GET", "/api/curriculum")
+        for quest in json.loads(body)["quests"]:
+            with self.subTest(case=quest["id"]):
+                intro = quest["intro"]
+                result = execute_code(intro["code"])
+                self.assertTrue(result["ok"], result)
+                self.assertEqual(result["stdout"].strip(), intro["output"])
+
     def test_all_quests_starter_vs_solution(self):
         self.assertEqual(len(QUESTS), 16)
         for q in QUESTS:

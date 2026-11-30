@@ -1702,3 +1702,13 @@ body { background: #111322; }
 .evidence-board, .other-cases { margin: .6rem 0; padding: .6rem 1rem; border: 1px solid var(--border); border-radius: 8px; background: none; }
 .hero-brief-row { flex-wrap: wrap; }
 .hero-brief-row .opening-actions { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; }
+.concept-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.concept-card h1 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; }
+.concept-card p { max-width: 65ch; line-height: 1.55; }
+.concept-card figure { margin: .25rem 0; padding: 1rem; background: #111322; border-radius: 8px; }
+.concept-card figcaption { font-weight: 700; color: var(--muted); }
+.concept-card pre { margin: .7rem 0; overflow-x: auto; line-height: 1.55; }
+.concept-card details { border-top: 1px solid var(--border); padding-top: .65rem; }
+.concept-card summary, .concept-card samp { color: #80ded0; }
+.concept-card .run-btn { justify-self: start; background: #80ded0; color: #102321; border: none; box-shadow: none; }
+.concept-link { background: transparent; color: #80ded0; border: 0; padding: .4rem 0; text-decoration: underline; cursor: pointer; }
