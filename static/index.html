@@ -12,13 +12,16 @@
     <div class="brand">
       <span class="brand-badge">1986 SIU</span>
       <span class="brand-name">DEVIL'S INVESTIGATOR</span>
-      <nav class="mode-tabs" aria-label="Game screens">
-        <button id="tab-docket" class="tab-btn active" type="button">📋 Case Docket</button>
-        <button id="tab-arena" class="tab-btn" type="button">⚖️ Showdown Arena</button>
-        <button id="tab-penthouse" class="tab-btn" type="button">🛋️ Penthouse Shop</button>
-      </nav>
     </div>
 
+    <details class="game-menu" id="game-menu"><summary>Menu</summary>
+      <div class="menu-panel">
+            <button id="narrate-story-btn" class="speak-btn" type="button">🔊 Read Briefing</button>
+      <nav class="mode-tabs" aria-label="Game screens">
+        <button id="tab-docket" class="tab-btn active" type="button">Case files</button>
+        <button id="tab-arena" class="tab-btn" type="button">Current case</button>
+        <button id="tab-penthouse" class="tab-btn" type="button">Penthouse</button>
+      </nav>
     <div class="hud-stats">
       <button id="voice-toggle-btn" class="audio-pill on" type="button" title="Toggle Single AI Narrator Voice &amp; Sound">🔊 Voice: ON</button>
       <button id="bgm-toggle-btn" class="audio-pill" type="button" title="Toggle Smooth 1980s Synth Groove">🎹 80s Groove: OFF</button>
@@ -30,6 +33,8 @@
         <button id="next-btn" class="nav-arrow" type="button" title="Next case">→</button>
       </div>
     </div>
+      </div>
+    </details>
   </header>
 
   <!-- ==================== TAB 1: CASE DOCKET (SINGLE BRIEFING, ZERO DIALOGUE CLUTTER) ==================== -->
@@ -48,7 +53,7 @@
           <div class="opening-actions">
             <button id="start-game-top-btn" class="gold-cta-btn" type="button">Investigate your first claim →</button>
             <button id="start-pricing-btn" class="secondary-btn" type="button">Visit the motor pricing desk →</button>
-            <button id="narrate-story-btn" class="speak-btn" type="button">🔊 Read Briefing</button>
+
           </div>
         </div>
       </div>
@@ -59,56 +64,99 @@
         <div id="board-decisions"></div>
       </details>
       <!-- Interactive 12-Case City Docket Board -->
+      <details class="other-cases"><summary>Browse all cases</summary>
       <div class="docket-board-header">
         <h2 class="docket-section-title">Case docket</h2>
         <span class="docket-hint">Five acts • Sixteen cases</span>
       </div>
       <div id="docket-grid" class="docket-tracks"></div>
+      </details>
     </div>
   </section>
 
   <!-- ==================== TAB 2: SHOWDOWN ARENA (CLEAN FACE-OFF + CODE) ==================== -->
   <main class="arena-screen hidden" id="mission-screen" aria-label="Showdown Arena">
     <!-- Top Tactical Face-Off Strip: Max Sterling VS Rival + Credibility HP Bar (Zero Dialogue Clutter) -->
-    <section class="vs-banner" id="vs-banner">
-      <div class="fighter-card hero-side" id="fighter-max">
-        <img src="/img/max.png" alt="Max Sterling" class="fighter-avatar hero-ring" />
-        <div class="fighter-dialogue">
-          <strong class="fighter-name">Max Sterling (You)</strong>
-          <span class="fighter-tag">Lead Fraud Shark • Swagger Lv.<span id="max-swagger-lvl">1</span></span>
-        </div>
-      </div>
-
-      <div class="credibility-center">
-        <div class="case-badge-row">
-          <span class="case-kicker" id="lesson-kicker">CASE #1</span>
-          <span class="bounty-stake" id="bounty-stake">+$15,000 FEE</span>
-        </div>
-        <div class="hp-meter-wrap">
-          <div class="hp-meter-top">
-            <span class="hp-title" id="meter-title">OPPONENT CREDIBILITY</span>
-            <span class="hp-numbers" id="hp-numbers">100 / 100 HP</span>
-          </div>
-          <div class="hp-bar-track">
-            <div class="hp-bar-fill" id="hp-bar-fill" style="width: 100%"></div>
-          </div>
-          <div class="damage-popup hidden" id="damage-popup">OBJECTION! -100 HP</div>
-        </div>
-        <div class="evidence-targets" id="evidence-targets"></div>
-      </div>
-
-      <div class="fighter-card rival-side" id="fighter-rival">
-        <div class="fighter-dialogue right-align">
-          <strong class="fighter-name" id="rival-name">Vinny Russo</strong>
-          <span class="fighter-tag rival-tag" id="rival-title">Opposing Witness</span>
-        </div>
-        <img id="rival-img" src="/img/vinny.png" alt="Opponent" class="fighter-avatar rival-ring" />
-      </div>
-    </section>
-
     <!-- Two-Column Tactical Coding Workspace -->
     <div class="workspace">
       <!-- Left Column: Insurance Concept -> Python Weapon -> Tactical Coding Moves -->
+      <!-- Right Column: Python Attack Terminal & Verdict Evidence -->
+      <section class="card editor-card" aria-label="Python Terminal">
+        <div class="current-objective"><span id="objective-case" class="retro-kicker"></span>
+          <h1 id="objective-text"></h1>
+        </div>
+        <div id="practice-prompt" class="practice-prompt" aria-live="polite"></div>
+        <!-- 2-Turn Guided Flow Banner: Step 1 Watch Live Example -> Step 2 Player's Turn -->
+        <div class="editor-header">
+          <span class="editor-label" id="editor-label">Python Attack Terminal</span>
+          <div class="editor-btns">
+            <button id="hint-btn" class="secondary-btn" type="button">💡 Hint</button>
+            <span id="save-state" role="status"></span>
+
+            <button id="run-btn" class="run-btn" type="button">Run Python</button>
+          </div>
+        </div>
+
+        <div class="editor-box" id="editor-box">
+          <div class="line-gutter" id="line-gutter" aria-hidden="true">1</div>
+          <div class="editor-stage">
+            <div class="line-highlight hidden" id="line-highlight"></div>
+            <textarea
+              id="code-editor"
+              class="code-textarea"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              autocorrect="off"
+              aria-label="Python code editor" aria-describedby="editor-keys"
+            ></textarea>
+          </div>
+        </div>
+
+
+        <div class="turn-banner" id="turn-banner" data-phase="demo">
+          <div class="turn-banner-info">
+            <span class="turn-badge" id="turn-badge">🤖 STEP 1: LIVE EXAMPLE</span>
+            <span class="turn-text" id="turn-text">Watch the first example run live in the terminal...</span>
+          </div>
+          <button id="turn-action-btn" class="turn-action-btn" type="button">⏭️ Skip to My Turn →</button>
+        </div>
+
+        <div class="output-area" id="output-area" hidden>
+          <div class="output-top">
+            <span class="output-title">Python output</span>
+            <div class="verdict-actions">
+
+              <button id="next-lesson-cta" class="next-cta hidden" type="button">Next Case →</button>
+            </div>
+          </div>
+          <div class="output-content" id="output-content">
+            <p class="output-empty" id="output-empty">Run your code to see what it prints.</p>
+            <pre class="stdout-box hidden" id="stdout-box"></pre>
+            <details id="check-details" hidden><summary>See checks</summary><div id="run-details"></div></details>
+            <div class="achievement-card hidden" id="achievement-card"></div>
+            <div id="plots-container"></div>
+            <div id="tables-container"></div>
+            <div class="error-box hidden" id="error-box"></div>
+          </div>
+        </div>
+        <!-- Single-Voice AI Coach & Hint Bar -->
+        <div class="voice-coach" id="voice-coach" data-state="idle">
+          <div class="voice-status-row">
+            <img src="/img/pip.png" alt="AI Coach" class="pip-mini-avatar" />
+            <span class="voice-orb" id="voice-orb"></span>
+            <p class="coach-text" id="coach-text">
+              Live syntax check is active. Choose Read Lesson to hear the insurance concept and Python exercise.
+            </p>
+          </div>
+          <div class="voice-actions">
+            <button id="read-tip-btn" class="secondary-btn" type="button">🔊 Read Tip</button>
+
+          </div>
+          <pre id="hint-reference" class="example-snippet hidden"></pre>
+        </div>
+        <div id="case-decision"></div>
+        <details class="case-notes" id="case-notes"><summary>Case notes and tools</summary>
       <section class="card task-card" aria-label="Skill and Moves">
         <div class="lesson-title-row">
           <h1 class="lesson-title" id="lesson-title">Loading...</h1>
@@ -150,82 +198,45 @@
 
       </section>
 
-      <!-- Right Column: Python Attack Terminal & Verdict Evidence -->
-      <section class="card editor-card" aria-label="Python Terminal">
-        <div class="current-objective"><span id="objective-case" class="retro-kicker"></span>
-          <h2 id="objective-text"></h2>
+    <section class="vs-banner" id="vs-banner">
+      <div class="fighter-card hero-side" id="fighter-max">
+        <img src="/img/max.png" alt="Max Sterling" class="fighter-avatar hero-ring" />
+        <div class="fighter-dialogue">
+          <strong class="fighter-name">Max Sterling (You)</strong>
+          <span class="fighter-tag">Lead Fraud Shark • Swagger Lv.<span id="max-swagger-lvl">1</span></span>
         </div>
-        <div id="practice-prompt" class="practice-prompt" aria-live="polite"></div>
-        <!-- 2-Turn Guided Flow Banner: Step 1 Watch Live Example -> Step 2 Player's Turn -->
-        <div class="turn-banner" id="turn-banner" data-phase="demo">
-          <div class="turn-banner-info">
-            <span class="turn-badge" id="turn-badge">🤖 STEP 1: LIVE EXAMPLE</span>
-            <span class="turn-text" id="turn-text">Watch the first example run live in the terminal...</span>
-          </div>
-          <button id="turn-action-btn" class="turn-action-btn" type="button">⏭️ Skip to My Turn →</button>
-        </div>
+      </div>
 
-        <div class="editor-header">
-          <span class="editor-label" id="editor-label">Python Attack Terminal</span>
-          <div class="editor-btns">
-            <span id="save-state" role="status"></span>
-            <button id="reset-btn" class="secondary-btn" type="button">↺ Reset</button>
-            <button id="run-btn" class="run-btn" type="button">Run Python</button>
-          </div>
+      <div class="credibility-center">
+        <div class="case-badge-row">
+          <span class="case-kicker" id="lesson-kicker">CASE #1</span>
+          <span class="bounty-stake" id="bounty-stake">+$15,000 FEE</span>
         </div>
+        <div class="hp-meter-wrap">
+          <div class="hp-meter-top">
+            <span class="hp-title" id="meter-title">OPPONENT CREDIBILITY</span>
+            <span class="hp-numbers" id="hp-numbers">100 / 100 HP</span>
+          </div>
+          <div class="hp-bar-track">
+            <div class="hp-bar-fill" id="hp-bar-fill" style="width: 100%"></div>
+          </div>
+          <div class="damage-popup hidden" id="damage-popup">OBJECTION! -100 HP</div>
+        </div>
+        <div class="evidence-targets" id="evidence-targets"></div>
+      </div>
 
-        <div class="editor-box" id="editor-box">
-          <div class="line-gutter" id="line-gutter" aria-hidden="true">1</div>
-          <div class="editor-stage">
-            <div class="line-highlight hidden" id="line-highlight"></div>
-            <textarea
-              id="code-editor"
-              class="code-textarea"
-              spellcheck="false"
-              autocapitalize="off"
-              autocomplete="off"
-              autocorrect="off"
-              aria-label="Python code editor" aria-describedby="editor-keys"
-            ></textarea>
-          </div>
+      <div class="fighter-card rival-side" id="fighter-rival">
+        <div class="fighter-dialogue right-align">
+          <strong class="fighter-name" id="rival-name">Vinny Russo</strong>
+          <span class="fighter-tag rival-tag" id="rival-title">Opposing Witness</span>
         </div>
+        <img id="rival-img" src="/img/vinny.png" alt="Opponent" class="fighter-avatar rival-ring" />
+      </div>
+    </section>
 
-        <p class="editor-keys" id="editor-keys">Ctrl or ⌘ + Enter to run. Tab moves to the next control. Enter keeps your indentation.</p>
-        <div class="output-area" id="output-area">
-          <div class="output-top">
-            <span class="output-title">Python output</span>
-            <div class="verdict-actions">
-              <button id="shop-shortcut-btn" class="shop-mini-cta hidden" type="button">🛋️ Spend Cash in Penthouse</button>
-              <button id="next-lesson-cta" class="next-cta hidden" type="button">Next Case →</button>
-            </div>
-          </div>
-          <div class="output-content" id="output-content">
-            <p class="output-empty" id="output-empty">Run your code to see what it prints.</p>
-            <pre class="stdout-box hidden" id="stdout-box"></pre>
-            <div id="run-details"></div>
-            <div class="achievement-card hidden" id="achievement-card"></div>
-            <div id="plots-container"></div>
-            <div id="tables-container"></div>
-            <div class="error-box hidden" id="error-box"></div>
-          </div>
-        </div>
-        <!-- Single-Voice AI Coach & Hint Bar -->
-        <div class="voice-coach" id="voice-coach" data-state="idle">
-          <div class="voice-status-row">
-            <img src="/img/pip.png" alt="AI Coach" class="pip-mini-avatar" />
-            <span class="voice-orb" id="voice-orb"></span>
-            <p class="coach-text" id="coach-text">
-              Live syntax check is active. Choose Read Lesson to hear the insurance concept and Python exercise.
-            </p>
-          </div>
-          <div class="voice-actions">
-            <button id="read-tip-btn" class="secondary-btn" type="button">🔊 Read Tip</button>
-            <button id="hint-btn" class="secondary-btn" type="button">💡 Hint</button>
-          </div>
-          <pre id="hint-reference" class="example-snippet hidden"></pre>
-        </div>
-        <div id="case-decision"></div>
-        <button class="secondary-btn" type="button" id="open-board">Open evidence board</button>
+        <p class="editor-keys" id="editor-keys">Ctrl or ⌘ + Enter to run. Tab moves to the next control. Enter keeps your indentation.</p>            <button id="reset-btn" class="secondary-btn" type="button">↺ Reset</button>        <button class="secondary-btn" type="button" id="open-board">Open evidence board</button>              <button id="shop-shortcut-btn" class="shop-mini-cta hidden" type="button">🛋️ Spend Cash in Penthouse</button>
+        </details>
+
       </section>
     </div>
   </main>

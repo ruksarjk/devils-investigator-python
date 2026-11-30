@@ -25,28 +25,14 @@ function fileFinding(id) {
 function renderPractice(quest) {
   const panel = document.getElementById("practice-prompt");
   panel.replaceChildren();
-  if (quest.id !== "py-1" || state.turnPhase !== "player") return;
-  if (state.completedQuests.has(quest.id)) {
-    if (state.findings.has("transfer")) {
-      addText(panel, "Field check passed. Your search can handle a fresh subject.");
-      return;
+  if (state.turnPhase !== "player") return;
+  if (quest.id === "py-1") {
+    if (!state.completedQuests.has(quest.id)) {
+      addText(panel, 'Will lowercase "suspicious" match the capital S in the email? Run the code to find out.');
     }
-    addText(panel, 'One more email arrives: "Glass claim: SUSPICIOUS invoice". What will your corrected search print?');
-    addChoice(panel, "True", () => { fileFinding("transfer"); renderPractice(quest); });
-    addChoice(panel, "False", () => { feedback.textContent = "Read the first word again after converting it to lowercase."; });
-    const feedback = addText(panel, "");
-  } else if (!state.findings.has("prediction")) {
-    addText(panel, 'Look at line 2. Will lowercase "suspicious" match the capital S in Vinny’s subject?');
-    for (const prediction of ["True", "False"]) {
-      addChoice(panel, prediction, () => {
-        fileFinding("prediction");
-        panel.replaceChildren();
-        addText(panel, "Your prediction: " + prediction + ". Run the original code to check.");
-        el.runBtn.focus();
-      });
-    }
-  } else {
-    addText(panel, "Run the two lines as written. Then change how Python reads the subject and run them again.");
+  } else if (!state.completedQuests.has(quest.id)) {
+    addText(panel, quest.id === "py-2" ? 'Change the search word from "policy" to "fraud". Run the loop to see which emails match.' :
+      quest.goal_short.replaceAll("`", ""));
   }
 }
 
@@ -68,6 +54,9 @@ function renderRunDetails(data) {
     }
   }
   const trace = data.inbox_trace;
+  const details = document.getElementById("check-details");
+  details.hidden = !panel.childElementCount && !trace?.length;
+  details.querySelector("summary").textContent = trace?.length ? "Step through the loop" : "See sample checks";
   if (!trace?.length) return;
   addText(panel, "Inside your loop", "strong");
   let index = 0;
@@ -140,7 +129,7 @@ function renderDecision(panel, id) {
       addText(note, "Mei needs the shared bank account from Case 7 and the wire record from Case 9 before she can sign.");
       const target = done.has("pd-1") ? "pd-3" : "pd-1";
       addChoice(note, target === "pd-1" ? "Open Case 7" : "Open Case 9", () => {
-        selectLesson(target, { animate: false });
+        selectLesson(target);
         if (state.activeTab !== "arena") switchTab("arena");
       });
     }

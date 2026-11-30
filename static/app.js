@@ -28,7 +28,6 @@ const state = {
   resumed: false,
   completedQuests: new Set(),
   purchasedUpgrades: new Set(),
-  seenDemos: new Set(),
   savedCode: {},
   activeTab: "docket",
   turnPhase: "player",
@@ -430,18 +429,10 @@ function cancelDemoAnimation() {
   }
 }
 
-function shouldAutoPlayDemo(quest) {
-  return (
-    Boolean(quest && quest.demo_code) && quest.number > 2 &&
-    !state.completedQuests.has(quest.id) &&
-    !state.seenDemos.has(quest.id) &&
-    !(quest.id in state.savedCode)
-  );
-}
-
 // ---------------- TAB NAVIGATION ----------------
 
-function switchTab(tabName, { animateArena = false } = {}) {
+function switchTab(tabName) {
+  document.getElementById("game-menu").open = false;
   stopSpeech();
   cancelDemoAnimation();
   state.activeTab = tabName;
@@ -463,11 +454,7 @@ function switchTab(tabName, { animateArena = false } = {}) {
     if (q) {
       state.resumed = true;
       persistProgress();
-      if (shouldAutoPlayDemo(q)) {
-        startPipLiveDemo(q, { playAudio: animateArena });
-      } else {
-        startPlayerTurn(q);
-      }
+      startPlayerTurn(q);
     }
   }
 }
@@ -529,8 +516,8 @@ function renderDocketGrid() {
 
   el.docketGrid.querySelectorAll(".case-docket-card").forEach((card) => {
     card.onclick = () => {
-      selectLesson(card.dataset.qid, { animate: false });
-      switchTab("arena", { animateArena: true });
+      selectLesson(card.dataset.qid);
+      switchTab("arena");
     };
   });
 }
@@ -682,6 +669,7 @@ async function runPipDemoCode(quest, myDemoId, playAudio) {
     const data = await res.json();
     if (state.demoRunId !== myDemoId) return;
 
+    document.getElementById("output-area").hidden = false;
     el.outputEmpty.classList.add("hidden");
     renderPlots(data.plots || []);
     renderTables(data.tables || []);
@@ -716,6 +704,7 @@ function startPipLiveDemo(quest, { playAudio = true } = {}) {
   cancelDemoAnimation();
   const myDemoId = state.demoRunId;
   state.turnPhase = "demo";
+  document.getElementById("output-area").before(el.turnBanner);
 
   el.turnBanner.dataset.phase = "demo";
   el.turnBadge.textContent = "🤖 STEP 1: LIVE EXAMPLE";
@@ -771,14 +760,15 @@ function startPipLiveDemo(quest, { playAudio = true } = {}) {
 function startPlayerTurn(quest) {
   stopSpeech();
   cancelDemoAnimation();
-  state.seenDemos.add(quest.id);
   state.turnPhase = "player";
   state.prevDoneMoves = 0;
 
+  el.voiceCoach.classList.remove("hint-open");
+  document.getElementById("case-notes").querySelector("summary").after(el.turnBanner);
   el.turnBanner.dataset.phase = "player";
   el.turnBadge.textContent = "YOUR TURN";
   el.turnText.textContent = "Edit the code and run it to collect evidence.";
-  el.turnActionBtn.textContent = "Watch example";
+  el.turnActionBtn.textContent = "See an example";
 
   const termPrefix = state.purchasedUpgrades.has("terminal") ? "Turbo Mainframe" : "Python Terminal";
   el.editorLabel.textContent = `${termPrefix} (case_${quest.number}.py)`;
@@ -802,9 +792,10 @@ function startPlayerTurn(quest) {
   checkLiveCode("pause", { silent: true });
   renderPractice(quest);
   renderCaseDecision();
+  document.getElementById("case-notes").open = false;
 }
 
-function selectLesson(questId, { animate = true } = {}) {
+function selectLesson(questId) {
   stopSpeech();
   cancelDemoAnimation();
   const quest = state.quests.find((q) => q.id === questId);
@@ -860,11 +851,7 @@ function selectLesson(questId, { animate = true } = {}) {
   el.voiceCoach.dataset.state = "idle";
 
   if (state.activeTab === "arena") {
-    if (shouldAutoPlayDemo(quest)) {
-      startPipLiveDemo(quest, { playAudio: animate });
-    } else {
-      startPlayerTurn(quest);
-    }
+    startPlayerTurn(quest);
   } else {
     state.turnPhase = "player";
     el.codeEditor.readOnly = false;
@@ -950,6 +937,7 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
       el.voiceCoach.dataset.state = "alert";
       el.coachText.innerHTML = formatCode(issue.message);
 
+      if (!silent) el.voiceCoach.classList.add("hint-open");
       if (!silent && state.activeTab === "arena" && issue.id !== state.lastSpokenIssueId) {
         state.lastSpokenIssueId = issue.id;
         playSfx("alert_nudge", 0.75);
@@ -969,6 +957,8 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
 // ---------------- EXECUTE OBJECTION (RUN CODE) ----------------
 
 function clearOutput() {
+  document.getElementById("output-area").hidden = true;
+  document.getElementById("check-details").open = false;
   el.nextLessonCta.classList.add("hidden");
   el.shopShortcutBtn.classList.add("hidden");
   document.getElementById("run-details").replaceChildren();
@@ -988,11 +978,13 @@ async function runCode() {
   }
   if (el.runBtn.disabled) return;
   const viewId = state.demoRunId;
+  el.voiceCoach.classList.remove("hint-open");
   const submitted = el.codeEditor.value;
   stopSpeech();
   el.runBtn.disabled = true;
   el.runBtn.textContent = "Cross-Examining...";
   clearOutput();
+  document.getElementById("output-area").hidden = false;
   el.outputEmpty.classList.add("hidden");
 
   try {
@@ -1010,6 +1002,7 @@ async function runCode() {
       return;
     }
     renderRunDetails(data);
+
     if (quest.checks_on_run) {
       const checked = [...(data.subject_checks || []), ...(data.scenario_checks || [])].map(example => example.passed);
       renderSteps(quest, checked);
@@ -1078,7 +1071,16 @@ async function runCode() {
       } else {
         el.voiceCoach.dataset.state = "idle";
         el.coachText.innerHTML = formatCode(data.coach_message);
-        el.errorBox.textContent = data.coach_message;
+        const firstMiss = data.subject_checks?.find(check => !check.passed);
+        if (firstMiss && !firstMiss.actual) {
+          el.errorBox.textContent = "Python ran quietly. Use print(...) to show the result of your search.";
+        } else if (firstMiss && ["True", "False"].includes(firstMiss.actual)) {
+          el.errorBox.textContent = firstMiss.expected === "True"
+              ? 'Python missed the capital S. Change subject to subject.lower() on the search line, then run it again.'
+              : 'The ordinary receipt also printed True. Check whether the word is in the subject instead of returning True for every email.';
+        } else {
+          el.errorBox.textContent = data.coach_message;
+        }
         el.errorBox.classList.remove("hidden");
         playSfx("alert_nudge", 0.75);
       }
@@ -1149,7 +1151,7 @@ function bindEvents() {
     if (document.visibilityState === "hidden") flushProgress();
   });
   el.tabDocket.onclick = () => switchTab("docket");
-  el.tabArena.onclick = () => switchTab("arena", { animateArena: true });
+  el.tabArena.onclick = () => switchTab("arena");
   el.tabPenthouse.onclick = () => switchTab("penthouse");
   el.shopShortcutBtn.onclick = () => switchTab("penthouse");
 
@@ -1182,14 +1184,14 @@ function bindEvents() {
   document.getElementById("start-pricing-btn").onclick = () => {
     const cases = state.quests.filter(q => q.track_id === "pricing-desk");
     const next = cases.find(q => !state.completedQuests.has(q.id)) || cases[0];
-    selectLesson(next.id, { animate: false });
-    switchTab("arena", { animateArena: true });
+    selectLesson(next.id);
+    switchTab("arena");
   };
 
   el.startGameTopBtn.onclick = () => {
     const nextTodo = continueQuest();
-    if (nextTodo) selectLesson(nextTodo.id, { animate: false });
-    switchTab("arena", { animateArena: true });
+    if (nextTodo) selectLesson(nextTodo.id);
+    switchTab("arena");
   };
 
   el.codeEditor.addEventListener("keydown", (e) => {
@@ -1235,6 +1237,7 @@ function bindEvents() {
     if (state.turnPhase !== "player") {
       startPlayerTurn(q);
     }
+    el.voiceCoach.classList.add("hint-open");
     const reference = document.getElementById("hint-reference");
     state.hintStage = state.hintStage % 3 + 1;
     const stage = state.hintStage;
@@ -1254,18 +1257,18 @@ function bindEvents() {
     recordEdit();
   };
 
-  el.lessonSelect.onchange = (e) => selectLesson(e.target.value, { animate: true });
+  el.lessonSelect.onchange = (e) => selectLesson(e.target.value);
   el.prevBtn.onclick = () => {
     const idx = state.quests.findIndex((q) => q.id === state.activeQuestId);
-    if (idx > 0) selectLesson(state.quests[idx - 1].id, { animate: true });
+    if (idx > 0) selectLesson(state.quests[idx - 1].id);
   };
   el.nextBtn.onclick = () => {
     const idx = state.quests.findIndex((q) => q.id === state.activeQuestId);
-    if (idx < state.quests.length - 1) selectLesson(state.quests[idx + 1].id, { animate: true });
+    if (idx < state.quests.length - 1) selectLesson(state.quests[idx + 1].id);
   };
   el.nextLessonCta.onclick = () => {
     const idx = state.quests.findIndex((q) => q.id === state.activeQuestId);
-    if (idx < state.quests.length - 1) selectLesson(state.quests[idx + 1].id, { animate: true });
+    if (idx < state.quests.length - 1) selectLesson(state.quests[idx + 1].id);
   };
 }
 
@@ -1279,7 +1282,7 @@ async function init() {
   const prog = await progRes.json();
   pendingSave = JSON.parse(sessionStorage.getItem(pendingKey) || "null");
   const pending = pendingSave || {};
-  state.voiceEnabled = localStorage.getItem("investigator.muted") !== "true";
+  state.voiceEnabled = localStorage.getItem("investigator.muted") === "false";
   renderSoundPreference();
   const wire = curr.datasets["treasury_wire_log.csv"];
   state.wireLog = Object.fromEntries(wire.columns.map((key, i) => [key, wire.rows[0][i]]));
@@ -1296,7 +1299,7 @@ async function init() {
 
   const firstTodo = resumed || state.quests.find((q) => !state.completedQuests.has(q.id)) || state.quests[0];
   if (firstTodo) {
-    selectLesson(firstTodo.id, { animate: false });
+    selectLesson(firstTodo.id);
   }
 
   renderDocketGrid();
@@ -1305,7 +1308,7 @@ async function init() {
   if (!resumed && state.completedQuests.size === 0) {
     switchTab("docket");
   } else {
-    switchTab("arena", { animateArena: false });
+    switchTab("arena");
   }
 }
 

@@ -1648,3 +1648,57 @@ button:focus-visible, summary:focus-visible, textarea:focus-visible, select:focu
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Keep the active worksheet in one reading column. */
+[hidden] { display: none !important; }
+body { background: #111322; }
+.topbar { justify-content: space-between; box-shadow: none; }
+.game-menu { position: relative; }
+.game-menu > summary, .case-notes > summary, .other-cases > summary {
+  color: #d5d9ed;
+  padding: .45rem 0;
+}
+.menu-panel {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 5;
+  background: #222538;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  width: min(360px, 90vw);
+}
+.menu-panel > * + * { margin-top: .7rem; }
+.menu-panel .mode-tabs { flex-wrap: wrap; }
+.menu-panel .hud-stats { gap: .5rem; }
+.arena-screen, .docket-container { max-width: 840px; margin-inline: auto; }
+.arena-screen { padding-top: clamp(16px, 4vw, 48px); }
+.workspace { display: block; }
+.editor-card, .opening-stage {
+  padding: clamp(18px, 4vw, 34px);
+  border: 1px solid #34374c;
+  box-shadow: none;
+  background: #191b2c;
+}
+.current-objective h1 { font-size: clamp(1.4rem, 3vw, 1.9rem); line-height: 1.25; }
+.practice-prompt:not(:empty) { background: none; border: none; padding: 0; color: #d5d9ed; }
+.editor-header { gap: 8px; flex-wrap: wrap; }
+.editor-btns { align-items: center; flex-direction: row-reverse; }
+.editor-box, .code-textarea, .line-gutter { min-height: 150px; }
+.code-textarea { height: 100%; }
+#run-btn, #start-game-top-btn, #next-lesson-cta { background: #80ded0; color: #102321; border: none; box-shadow: none; }
+.turn-banner[data-phase="player"] { background: transparent; border: none; box-shadow: none; padding: 0; }
+.turn-banner[data-phase="player"] .turn-banner-info { display: none; }
+.turn-action-btn { box-shadow: none; }
+#voice-coach:not(.hint-open) { display: none; }
+#voice-coach.hint-open { box-shadow: none; }
+.output-area, .output-content, .achievement-card { box-shadow: none; }
+.output-content { min-height: 0; max-height: none; }
+.achievement-top { display: none; }
+.case-notes { border-top: 1px solid var(--border); padding-top: .4rem; }
+.case-notes > * + * { margin-top: .65rem; }
+.case-notes .task-card { box-shadow: none; }
+.evidence-board, .other-cases { margin: .6rem 0; padding: .6rem 1rem; border: 1px solid var(--border); border-radius: 8px; background: none; }
+.hero-brief-row { flex-wrap: wrap; }
+.hero-brief-row .opening-actions { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; }
