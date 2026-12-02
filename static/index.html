@@ -82,13 +82,14 @@
       <p id="concept-context"></p>
       <p id="concept-explanation"></p>
       <figure>
-        <figcaption>Worked example</figcaption>
-        <pre><code id="concept-code"></code></pre>
-        <details id="concept-result">
-          <summary>What does Python print?</summary>
+        <figcaption><label for="concept-code">Practice example</label></figcaption>
+        <p id="concept-change"></p>
+        <textarea id="concept-code" aria-describedby="concept-change" spellcheck="false"></textarea>
+        <button id="run-example" type="button" class="secondary-btn">Run example</button>
+        <div id="concept-result" role="status" hidden>
           <pre><samp id="concept-output"></samp></pre>
           <p id="concept-takeaway"></p>
-        </details>
+        </div>
       </figure>
       <button id="try-case" class="run-btn" type="button">Try the case →</button>
     </section>
@@ -149,7 +150,7 @@
             <p class="output-empty" id="output-empty">Run your code to see what it prints.</p>
             <pre class="stdout-box hidden" id="stdout-box"></pre>
             <details id="check-details" hidden><summary>See checks</summary><div id="run-details"></div></details>
-            <div class="achievement-card hidden" id="achievement-card"></div>
+            <div class="achievement-card hidden" id="achievement-card" role="status"></div>
             <div id="plots-container"></div>
             <div id="tables-container"></div>
             <div class="error-box hidden" id="error-box"></div>

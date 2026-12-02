@@ -1712,3 +1712,20 @@ body { background: #111322; }
 .concept-card summary, .concept-card samp { color: #80ded0; }
 .concept-card .run-btn { justify-self: start; background: #80ded0; color: #102321; border: none; box-shadow: none; }
 .concept-link { background: transparent; color: #80ded0; border: 0; padding: .4rem 0; text-decoration: underline; cursor: pointer; }
+.case-solved { display: flex; align-items: center; justify-content: space-between; color: #a7f3d0; font-size: 1.1rem; }
+.case-confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 50; }
+.case-confetti i {
+  position: absolute; top: -16px; width: 7px; height: 12px; border-radius: 2px;
+  animation: confetti-fall 2.2s ease-in both;
+}
+@keyframes confetti-fall {
+  from { transform: translateY(0) rotate(0); }
+  to { transform: translate(var(--drift), calc(100vh + 24px)) rotate(var(--spin)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .case-confetti { display: none; }
+}
+
+#concept-code { display: block; width: 100%; margin: .75rem 0; padding: .7rem; resize: vertical; background: #191b2c; color: #eef2ff; border: 1px solid var(--border); border-radius: 5px; font: .94rem/1.55 var(--font-mono); }
+#concept-change { margin-top: .45rem; }
+#concept-result pre { color: #80ded0; white-space: pre-wrap; }

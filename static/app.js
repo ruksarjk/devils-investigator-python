@@ -760,16 +760,67 @@ function startPipLiveDemo(quest, { playAudio = true } = {}) {
   }, 24);
 }
 
+const practiceChanges = {
+  "py-1": 'Change "TOW receipt" to "tow receipt". Which search result changes?',
+  "py-2": 'Change "Glass repair" to "Glass payment". Does the folder now hold both emails?',
+  "py-3": 'Change the ID "B34" to "C56". What does the lookup return?',
+  "py-4": 'Change the first driver number to "0190". Which numbers now appear on both lists?',
+  "np-1": 'Change the first bill from 120 to 100. What happens to the average?',
+  "np-2": 'Change >= to >. Does the hour 18 still count?',
+  "pd-1": 'Change the shop ID in the shop table to 8. Can the two rows still match?',
+  "pd-2": 'Lower the threshold from 30 to 5. Which bills now appear?',
+  "pd-3": 'Change the second "Mon" to "Tue". How many totals do you get?',
+  "ai-1": 'Ask for an estimate for five hours instead of four. What changes?',
+  "ai-2": 'Change the new bill ratio from 1.8 to 1.1. Which label wins?',
+  "ai-3": 'Swap 0.2 and 0.8 in the note. Which template now scores highest?',
+  "desk-quotes": 'Add "C" to the quoted list. How does an extra unsold quote affect conversion?',
+  "desk-burn": 'Change ten policy-years to twenty in the frequency calculation. What happens to cost per year?',
+  "desk-retail": 'Change the chance of a sale from 0.20 to 0.40. What happens to profit per quote?',
+  "desk-cut": 'Increase the first loss from 80 to 100. How does the combined ratio change?',
+};
+
+let practiceRun = 0;
+async function runPracticeExample() {
+  const request = ++practiceRun;
+  const intro = getQuest().intro;
+  const code = document.getElementById("concept-code").value;
+  const button = document.getElementById("run-example");
+  const output = document.getElementById("concept-output");
+  const takeaway = document.getElementById("concept-takeaway");
+  button.disabled = true;
+  document.getElementById("concept-result").hidden = false;
+  output.textContent = "Running…";
+  takeaway.textContent = "";
+  try {
+    const response = await fetch("/api/run", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    if (!response.ok) throw new Error();
+    const result = await response.json();
+    if (request !== practiceRun) return;
+    output.textContent = result.error || result.stdout.trimEnd() || "Python finished without printing anything.";
+    if (!result.error && code === intro.code) takeaway.innerHTML = formatCode(intro.takeaway);
+  } catch {
+    if (request === practiceRun) output.textContent = "Couldn’t run the example. Try again.";
+  } finally {
+    if (request === practiceRun) button.disabled = false;
+  }
+}
+
 function showConcept(quest) {
   const intro = quest.intro;
   document.getElementById("concept-case").textContent = `Case ${quest.number} / Before you code`;
   document.getElementById("concept-title").textContent = intro.title;
   document.getElementById("concept-context").textContent = intro.context;
   document.getElementById("concept-explanation").innerHTML = formatCode(intro.explanation);
-  document.getElementById("concept-code").textContent = intro.code;
-  document.getElementById("concept-output").textContent = intro.output;
-  document.getElementById("concept-takeaway").innerHTML = formatCode(intro.takeaway);
-  document.getElementById("concept-result").open = false;
+  practiceRun++;
+  const editor = document.getElementById("concept-code");
+  editor.value = intro.code;
+  editor.rows = intro.code.split("\n").length + 1;
+  document.getElementById("concept-change").textContent = "Run it once. " + practiceChanges[quest.id];
+  document.getElementById("run-example").disabled = false;
+  document.getElementById("concept-result").hidden = true;
   document.getElementById("try-case").textContent = state.turnPhase === "intro" ? "Try the case →" : "Back to the case →";
   el.workspace.hidden = true;
   el.intro.hidden = false;
@@ -987,6 +1038,25 @@ async function checkLiveCode(trigger = "pause", { silent = false } = {}) {
 
 // ---------------- EXECUTE OBJECTION (RUN CODE) ----------------
 
+function celebrateCase() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.createElement("div");
+  layer.className = "case-confetti";
+  layer.setAttribute("aria-hidden", "true");
+  const colors = ["#80ded0", "#ffd477", "#f9a8d4", "#9dbbff"];
+  for (let i = 0; i < 56; i++) {
+    const piece = document.createElement("i");
+    piece.style.left = ((i + Math.random()) * 100 / 56) + "%";
+    piece.style.backgroundColor = colors[i % colors.length];
+    piece.style.animationDelay = Math.random() * 450 + "ms";
+    piece.style.setProperty("--drift", (Math.random() - 0.5) * 180 + "px");
+    piece.style.setProperty("--spin", (Math.random() - 0.5) * 900 + "deg");
+    layer.append(piece);
+  }
+  el.missionScreen.append(layer);
+  setTimeout(() => layer.remove(), 2700);
+}
+
 function clearOutput() {
   document.getElementById("output-area").hidden = true;
   document.getElementById("check-details").open = false;
@@ -1074,13 +1144,13 @@ async function runCode() {
 
         const verdictMsg = quest.clue_unlocked || data.coach_message;
         el.achievementCard.innerHTML = `
-          <div class="achievement-top">
-            <span>⚖️ VERDICT: ${formatCode(quest.badge_title || "Alibi Shattered")}</span>
-            <span class="achievement-bounty">${firstWin ? "+$" + Number(quest.bounty || 0).toLocaleString() + " Bonus Check" : "Case reviewed"}</span>
+          <div class="case-solved">
+            <strong>✓ Case ${quest.number} solved!</strong>
           </div>
           <p class="achievement-clue">${formatCode(verdictMsg)}</p>
         `;
         el.achievementCard.classList.remove("hidden");
+        if (firstWin) celebrateCase();
         el.shopShortcutBtn.classList.remove("hidden");
 
         el.voiceCoach.dataset.state = "success";
@@ -1172,6 +1242,12 @@ function renderSoundPreference() {
 }
 
 function bindEvents() {
+  document.getElementById("run-example").onclick = runPracticeExample;
+  document.getElementById("concept-code").oninput = () => {
+    practiceRun++;
+    document.getElementById("run-example").disabled = false;
+    document.getElementById("concept-result").hidden = true;
+  };
   document.getElementById("try-case").onclick = () => {
     if (state.turnPhase === "intro") {
       state.startedLessons.add(state.activeQuestId);
